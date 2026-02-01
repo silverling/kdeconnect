@@ -70,9 +70,10 @@ LanLinkProvider::LanLinkProvider(bool testMode, bool isDisabled)
     }
 #endif
 
-    m_combineNetworkChangeTimer.setInterval(0); // increase this if waiting a single event-loop iteration is not enough
-    m_combineNetworkChangeTimer.setSingleShot(true);
+    m_combineNetworkChangeTimer.setInterval(10000); // increase this if waiting a single event-loop iteration is not enough
+    m_combineNetworkChangeTimer.setSingleShot(false);
     connect(&m_combineNetworkChangeTimer, &QTimer::timeout, this, &LanLinkProvider::debouncedOnNetworkChange);
+    m_combineNetworkChangeTimer.start();
 
     connect(&m_udpSocket, &QIODevice::readyRead, this, &LanLinkProvider::udpBroadcastReceived);
 
@@ -190,7 +191,7 @@ void LanLinkProvider::debouncedOnNetworkChange()
     Q_ASSERT(m_tcpPort != 0);
 
     broadcastUdpIdentityPacket();
-    m_mdnsDiscovery->onNetworkChange();
+    // m_mdnsDiscovery->onNetworkChange();
 }
 
 void LanLinkProvider::broadcastUdpIdentityPacket()
