@@ -37,7 +37,10 @@ PlasmaExtras.Representation {
 
     PlasmaComponents3.ScrollView {
         anchors.fill: parent
-        contentWidth: availableWidth - contentItem.leftMargin - contentItem.rightMargin
+        contentWidth: availableWidth
+        
+        // Prevent horizontal scrollbar from appearing when vertical scrollbar shows/hides
+        QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
 
         contentItem: ListView {
             id: devicesView
@@ -46,16 +49,14 @@ PlasmaExtras.Representation {
 
             clip: true
 
-            leftMargin: Kirigami.Units.smallSpacing * 2
-            rightMargin: Kirigami.Units.smallSpacing * 2
-            bottomMargin: Kirigami.Units.smallSpacing * 2
+            Layout.margins: 0
 
             delegate: DeviceDelegate {
                 width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
             }
 
             PlasmaExtras.PlaceholderMessage {
-                width: parent.width - Kirigami.Units.gridUnit * 2
+                width: parent.width
                 anchors.centerIn: parent
                 visible: devicesView.count === 0
 

@@ -1,6 +1,7 @@
 /**
  * SPDX-FileCopyrightText: 2013 Albert Vaca <albertvaka@gmail.com>
  * SPDX-FileCopyrightText: 2024 ivan tkachenko <me@ratijas.tk>
+ * SPDX-FileCopyrightText: 2026 Lito Parra <lito.15@proton.me>
  *
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
@@ -175,27 +176,29 @@ PlasmaComponents.ItemDelegate {
 
     contentItem: ColumnLayout {
         id: device
-        spacing: Kirigami.Units.smallSpacing * 2
+        spacing: Kirigami.Units.smallSpacing
 
 
         PlasmaComponents.ItemDelegate {
             id: deviceHeaderContainer
             hoverEnabled: true
-            topPadding: Kirigami.Units.smallSpacing * 3
+            padding: 0
+            leftPadding: Kirigami.Units.smallSpacing * (LayoutMirroring.enabled ? 1 : 2)
+            rightPadding: Kirigami.Units.smallSpacing * (LayoutMirroring.enabled ? 2 : 1)
+            topPadding: Kirigami.Units.smallSpacing * 2
             bottomPadding: topPadding
-            leftPadding: Kirigami.Units.smallSpacing * 2
-            rightPadding: leftPadding
 
             Layout.fillWidth: true
-            
+            Layout.margins: 0
+
             background: Rectangle {
-                color: deviceHeaderContainer.hovered ? 
-                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) : 
+                color: deviceHeaderContainer.hovered ?
+                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) :
                     "transparent"
                 opacity: 0.4
                 radius: Kirigami.Units.cornerRadius
-                border.color: deviceHeaderContainer.hovered ? 
-                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) : 
+                border.color: deviceHeaderContainer.hovered ?
+                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) :
                     "transparent"
                 border.width: 1
                 anchors.fill: parent
@@ -211,158 +214,188 @@ PlasmaComponents.ItemDelegate {
                 subText: i18n("Drop a file to transfer it onto your phone.")
             }
 
-            contentItem: RowLayout {
+            contentItem: ColumnLayout {
                 id: deviceHeader
 
-                Layout.preferredWidth: parent.width
+                Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignVCenter
                 spacing: Kirigami.Units.smallSpacing
 
-                Kirigami.Heading {
-                    id: deviceName
-                    text: root.model.name
-                    level: 2  // Matches FormHeader style
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
-                    Layout.fillWidth: true
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                PlasmaComponents.ToolButton {
-                    icon.name: "krdc"
-                    icon.width: Kirigami.Units.iconSizes.small
-                    icon.height: icon.width
-                    visible: virtualmonitor.available
-                    text: i18n("Virtual Display")
-                    checked: visible && virtualmonitor.plugin.active
-                    checkable: true
-
-                    onClicked: {
-                        if (virtualmonitor.plugin.active) {
-                            virtualmonitor.plugin.stop();
-                            prompt.visible = false;
-                        } else {
-                            virtualmonitor.plugin.requestVirtualMonitor();
-                            prompt.subtitle = virtualmonitor.plugin.lastError;
-                            prompt.visible = prompt.subtitle.length > 0;
-                        }
-                    }
-                }
+                Layout.margins: 0
 
                 RowLayout {
-                    id: connectionInformation
 
-                    visible: connectivity.available
-                    spacing: Kirigami.Units.smallSpacing
-
-                    // TODO: In the future, when the Connectivity Report plugin supports more than one
-                    // subscription, add more signal strength icons to represent all the available
-                    // connections.
-
-                    Kirigami.Icon {
-                        id: celluarConnectionStrengthIcon
-                        source: connectivity.iconName
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                        Layout.preferredWidth: Layout.preferredHeight
-                        Layout.alignment: Qt.AlignCenter
-                        visible: valid
+                    Kirigami.Heading {
+                        id: deviceName
+                        text: root.model.name
+                        level: 2  // Matches FormHeader style
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                        Layout.fillWidth: true
                     }
 
-                    PlasmaComponents.Label {
-                        // Fallback plain-text label. Only show this if the icon doesn't work.
-                        id: connectivityText
-                        text: connectivity.displayString
-                        textFormat: Text.PlainText
-                        visible: !celluarConnectionStrengthIcon.visible
-                    }
-                }
-
-                RowLayout {
-                    id: batteryInformation
-
-                    visible: battery.available && battery.charge > -1
-                    spacing: Kirigami.Units.smallSpacing
-
-                    Kirigami.Icon {
-                        id: batteryIcon
-                        source: battery.iconName
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                        Layout.preferredWidth: Layout.preferredHeight
-                        Layout.alignment: Qt.AlignCenter
+                    Item {
+                        Layout.fillWidth: true
                     }
 
-                    PlasmaComponents.Label {
-                        id: batteryPercent
-                        text: i18nc("Battery charge percentage", "%1%", battery.charge)
-                        textFormat: Text.PlainText
-                    }
-                }
+                    PlasmaComponents.ToolButton {
+                        icon.name: "krdc"
+                        icon.width: Kirigami.Units.iconSizes.small
+                        icon.height: icon.width
+                        visible: virtualmonitor.available
+                        text: i18n("Virtual Display")
+                        display: PlasmaComponents.AbstractButton.IconOnly
+                        checked: visible && virtualmonitor.plugin.active
+                        checkable: true
 
-                Kirigami.Icon {
-                    id: overflowMenu
-                    source: "application-menu"
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                    Layout.preferredWidth: Layout.preferredHeight
-                    color: Kirigami.Theme.textColor
-                    
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -Kirigami.Units.smallSpacing  // Increase hit area
-                        onClicked: menu.openRelative()
-                    }
-                }
-
-                Item {
-                    Layout.preferredWidth: Kirigami.Units.smallSpacing * 2
-                }
-
-                // Notifications Header
-                PlasmaComponents.ItemDelegate {
-                    visible: notificationsModel.count > 0
-                    enabled: true
-
-                    background: Rectangle {
-                        color: "transparent"
-                        border.color: "transparent"
-                        
-                        // MouseArea in background handles clicks on empty space
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: root.notificationsExpanded = !root.notificationsExpanded
-                            z: -1  // Behind contentItem so buttons work
+                        onClicked: {
+                            if (virtualmonitor.plugin.active) {
+                                virtualmonitor.plugin.stop();
+                                prompt.visible = false;
+                            } else {
+                                virtualmonitor.plugin.requestVirtualMonitor();
+                                prompt.subtitle = virtualmonitor.plugin.lastError;
+                                prompt.visible = prompt.subtitle.length > 0;
+                            }
                         }
                     }
 
-                    // Click anywhere on the header to toggle
-                    onClicked: root.notificationsExpanded = !root.notificationsExpanded
+                    RowLayout {
+                        id: connectionInformation
 
-                    contentItem: RowLayout {
+                        visible: connectivity.available
                         spacing: Kirigami.Units.smallSpacing
 
-                        // Collapse/Expand indicator
+                        // TODO: In the future, when the Connectivity Report plugin supports more than one
+                        // subscription, add more signal strength icons to represent all the available
+                        // connections.
+
                         Kirigami.Icon {
-                            id: collapseIcon
-                            source: root.notificationsExpanded ? "arrow-up" : "arrow-down"
+                            id: celluarConnectionStrengthIcon
+                            source: connectivity.iconName
                             Layout.preferredHeight: Kirigami.Units.iconSizes.small
                             Layout.preferredWidth: Layout.preferredHeight
-                            color: Kirigami.Theme.textColor
+                            Layout.alignment: Qt.AlignCenter
+                            visible: valid
                         }
 
                         PlasmaComponents.Label {
-                            text: i18n("Notifications:")
+                            // Fallback plain-text label. Only show this if the icon doesn't work.
+                            id: connectivityText
+                            text: connectivity.displayString
+                            textFormat: Text.PlainText
+                            visible: !celluarConnectionStrengthIcon.visible
+                        }
+                    }
+
+                    RowLayout {
+                        id: batteryInformation
+
+                        visible: battery.available && battery.charge > -1
+                        spacing: Kirigami.Units.smallSpacing
+
+                        Kirigami.Icon {
+                            id: batteryIcon
+                            source: battery.iconName
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            Layout.preferredWidth: Layout.preferredHeight
+                            Layout.alignment: Qt.AlignCenter
                         }
 
-                        PlasmaComponents.ToolButton {
-                            enabled: true
-                            visible: notificationsModel.isAnyDimissable;
-                            Layout.alignment: Qt.AlignRight
-                            icon.name: "edit-clear-history"
-                            PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
-                            onClicked: notificationsModel.dismissAll();
+                        PlasmaComponents.Label {
+                            id: batteryPercent
+                            text: i18nc("Battery charge percentage", "%1%", battery.charge)
+                            textFormat: Text.PlainText
+                        }
+                    }
+
+                    PlasmaComponents.ToolButton {
+                        id: overflowMenu
+                        icon.name: "application-menu"
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                        Layout.preferredWidth: Layout.preferredHeight
+                        display: PlasmaComponents.AbstractButton.IconOnly
+
+                        hoverEnabled: true
+                        highlighted: hovered
+
+                        PlasmaComponents.ToolTip.text: i18n("More options")
+
+                        onClicked: menu.openRelative()
+                    }
+
+                }
+
+                // Notifications Header
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    Layout.margins: 0
+
+                    PlasmaComponents.ItemDelegate {
+                        visible: notificationsModel.count > 0
+                        enabled: true
+                        Layout.fillWidth: true
+
+                        background: Rectangle {
+                            color: "transparent"
+                            border.color: "transparent"
+
+                            // MouseArea in background handles clicks on empty space
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: root.notificationsExpanded = !root.notificationsExpanded
+                                z: -1  // Behind contentItem so buttons work
+                            }
+                        }
+
+                        // Click anywhere on the header to toggle
+                        onClicked: root.notificationsExpanded = !root.notificationsExpanded
+
+                        contentItem: RowLayout {
+                            spacing: Kirigami.Units.smallSpacing
+
+                            // Collapse/Expand indicator
+                            Kirigami.Icon {
+                                id: collapseIcon
+                                source: "arrow-down"  // Single icon, rotated instead of swapped
+                                Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                                Layout.preferredWidth: Layout.preferredHeight
+                                color: Kirigami.Theme.textColor
+
+                                rotation: root.notificationsExpanded ? 180 : 0
+
+                                Behavior on rotation {
+                                    NumberAnimation {
+                                        duration: Kirigami.Units.shortDuration  // Match list animation
+                                        easing.type: Easing.InOutQuad         // Match list easing
+                                    }
+                                }
+                            }
+
+                            PlasmaComponents.Label {
+                                text: i18n("Notifications")
+                            }
+
+                            Item {
+                                Layout.fillWidth: true
+                            }
+
+                            PlasmaComponents.ToolButton {
+                                enabled: true
+                                visible: notificationsModel.isAnyDimissable;
+                                Layout.alignment: Qt.AlignRight
+                                icon.name: "edit-clear-history"
+                                icon.width: Kirigami.Units.iconSizes.smallMedium
+                                icon.height: icon.width
+
+                                hoverEnabled: true
+                                highlighted: hovered
+
+                                PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
+                                onClicked: notificationsModel.dismissAll();
+                            }
                         }
                     }
                 }
@@ -393,9 +426,11 @@ PlasmaComponents.ItemDelegate {
 
         Item {
             Layout.fillWidth: true
+            Layout.margins: 0
             Layout.preferredHeight: root.notificationsExpanded ? notificationsColumn.implicitHeight : 0
             clip: true
-            
+            visible: notificationsModel.count > 0
+
             Behavior on Layout.preferredHeight {
                 NumberAnimation {
                     duration: Kirigami.Units.shortDuration
@@ -412,7 +447,7 @@ PlasmaComponents.ItemDelegate {
 
                 Repeater {
                     id: notificationsView
-                    
+
                     model: KDEConnect.NotificationsModel {
                         id: notificationsModel
                         deviceId: root.model.deviceId
@@ -428,10 +463,11 @@ PlasmaComponents.ItemDelegate {
                         Layout.fillWidth: true
                         Layout.preferredHeight: implicitHeight
 
-                        leftPadding: Kirigami.Units.smallSpacing * 2
-                        rightPadding: leftPadding
-                        topPadding: Kirigami.Units.smallSpacing * 3
-                        bottomPadding: topPadding
+
+                        leftPadding: deviceHeaderContainer.leftPadding
+                        rightPadding: deviceHeaderContainer.rightPadding
+                        topPadding: deviceHeaderContainer.topPadding
+                        bottomPadding: deviceHeaderContainer.bottomPadding
 
                         Behavior on Layout.preferredHeight {
                             NumberAnimation {
@@ -442,14 +478,27 @@ PlasmaComponents.ItemDelegate {
 
                         clip: true
 
+                        // Dismiss with animation
+                        SequentialAnimation {
+                            id: dismissAnimation
+                            NumberAnimation { target: listitem; property: "x"; to: LayoutMirroring.enabled ? -width : width; duration: Kirigami.Units.shortDuration }
+                            ScriptAction { script: listitem.model.dbusInterface.dismiss() }
+                        }
+
+                        Behavior on x {
+                            NumberAnimation {
+                                duration: Kirigami.Units.shortDuration
+                            }
+                        }
+
                         background: Rectangle {
-                            color: listitem.hovered ? 
-                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) : 
+                            color: listitem.hovered ?
+                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) :
                                 "transparent"
                             opacity: 0.4
                             radius: Kirigami.Units.cornerRadius
-                            border.color: listitem.hovered ? 
-                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) : 
+                            border.color: listitem.hovered ?
+                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) :
                                 "transparent"
                             border.width: 1
                             anchors.fill: parent
@@ -483,47 +532,35 @@ PlasmaComponents.ItemDelegate {
                                         Kirigami.Icon {
                                             id: notificationIcon
                                             source: listitem.model.appIcon
-                                            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                                            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
                                             Layout.alignment: Qt.AlignVCenter
                                         }
 
-                                        ColumnLayout {
-                                            spacing: Kirigami.Units.smallSpacing / 2
+                                        PlasmaComponents.Label {
+                                            id: notificationAppName
+                                            text: listitem.model.appName
+                                            font.weight: Font.Medium
+                                            elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                            maximumLineCount: listitem.checked ? 0 : 1
+                                            wrapMode: Text.Wrap
+                                            Layout.fillWidth: true
 
-                                            PlasmaComponents.Label {
-                                                id: notificationAppName
-                                                text: listitem.model.appName
-                                                font.weight: Font.Medium
-                                                elide: listitem.checked ? Text.ElideNone : Text.ElideRight
-                                                maximumLineCount: listitem.checked ? 0 : 1
-                                                wrapMode: Text.Wrap
-                                                Layout.fillWidth: true
-
-                                                color: Kirigami.ColorUtils.tintWithAlpha(
-                                                    Kirigami.Theme.backgroundColor,
-                                                    Kirigami.Theme.textColor,
-                                                    0.85
-                                                )
-                                            }
-
-                                            PlasmaComponents.Label {
-                                                id: notificationTitle
-                                                text: listitem.model.title
-                                                font.bold: true
-                                                visible: text.length > 0
-                                                elide: listitem.checked ? Text.ElideNone : Text.ElideRight
-                                                maximumLineCount: listitem.checked ? 0 : 1
-                                                wrapMode: Text.Wrap
-                                                Layout.fillWidth: true
-                                            }
+                                            color: Kirigami.ColorUtils.tintWithAlpha(
+                                                Kirigami.Theme.backgroundColor,
+                                                Kirigami.Theme.textColor,
+                                                0.85
+                                            )
                                         }
+
 
                                         PlasmaComponents.ToolButton {
                                             id: replyButton
                                             visible: listitem.model.repliable
                                             enabled: listitem.model.repliable && !listitem.replying
                                             icon.name: "mail-reply-sender"
+                                            icon.width: Kirigami.Units.iconSizes.smallMedium
+                                            icon.height: icon.width
                                             PlasmaComponents.ToolTip.text: i18n("Reply")
                                             onClicked: {
                                                 listitem.replying = true;
@@ -537,47 +574,49 @@ PlasmaComponents.ItemDelegate {
                                             enabled: listitem.model.dismissable
                                             Layout.alignment: Qt.AlignRight
                                             icon.name: "window-close"
+                                            icon.width: Kirigami.Units.iconSizes.smallMedium
+                                            icon.height: icon.width
                                             PlasmaComponents.ToolTip.text: i18n("Dismiss")
-                                            onClicked: listitem.model.dbusInterface.dismiss();
+                                            onClicked: dismissAnimation.start()
                                         }
                                     }
 
-                                    ColumnLayout {
-                                        spacing: 0
+                                    Kirigami.Heading {
+                                        id: notificationTitle
+                                        text: listitem.model.title
+                                        level: 2
+                                        font.weight: Font.DemiBold
+                                        visible: text.length > 0
+                                        elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                        maximumLineCount: listitem.checked ? 0 : 1
+                                        wrapMode: Text.Wrap
+                                        Layout.fillWidth: true
+                                    }
 
-                                        PlasmaComponents.Label {
-                                            id: notificationNotitext
-                                            text: listitem.model.notitext
-                                            visible: text.length > 0
-                                            elide: listitem.checked ? Text.ElideNone : Text.ElideRight
-                                            maximumLineCount: listitem.checked ? 0 : 1
-                                            wrapMode: Text.Wrap
-                                            Layout.fillWidth: true
-                                            Layout.leftMargin: notificationIcon.width + Kirigami.Units.largeSpacing
-                                        }
+                                    PlasmaComponents.Label {
+                                        id: notificationNotitext
+                                        text: listitem.model.notitext
+                                        visible: text.length > 0
+                                        elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                        maximumLineCount: listitem.checked ? 0 : 1
+                                        wrapMode: Text.Wrap
+                                        Layout.fillWidth: true
                                     }
                                 }
                             }
 
                             RowLayout {
                                 visible: listitem.replying
-                                Layout.preferredWidth: replyButton.width + dismissButton.width + Kirigami.Units.smallSpacing * 2
                                 spacing: Kirigami.Units.smallSpacing
+                                Layout.topMargin: Kirigami.Units.smallSpacing
+                                Layout.fillWidth: true
 
-                                PlasmaComponents.Button {
+                                PlasmaComponents.ToolButton {
                                     id: replyCancelButton
                                     hoverEnabled: true
                                     Layout.alignment: Qt.AlignBottom
                                     text: i18n("Cancel")
                                     padding: replyTextField.padding
-                                    background: Rectangle {
-                                        color: replyCancelButton.enabled && replyCancelButton.hovered ?
-                                            Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.2) : 
-                                            "transparent"
-
-                                        border.color: replyCancelButton.enabled && replyCancelButton.hovered ? Kirigami.Theme.highlightColor : "transparent"
-                                        radius: Kirigami.Units.cornerRadius
-                                    }
                                     display: PlasmaComponents.AbstractButton.IconOnly
                                     PlasmaComponents.ToolTip {
                                         text: replyCancelButton.text
@@ -606,21 +645,13 @@ PlasmaComponents.ItemDelegate {
                                     }
                                 }
 
-                                PlasmaComponents.Button {
+                                PlasmaComponents.ToolButton {
                                     Layout.alignment: Qt.AlignBottom
                                     id: replySendButton
                                     hoverEnabled: true
                                     text: i18n("Send")
                                     padding: replyTextField.padding
-                                    background: Rectangle {
-                                        color: replySendButton.enabled && replySendButton.hovered ?
-                                            Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.2) : 
-                                            "transparent"
-
-                                        border.color: replySendButton.enabled && replySendButton.hovered ? Kirigami.Theme.highlightColor : "transparent"
-                                        radius: Kirigami.Units.cornerRadius
-                                    }
-                                    icon.name: "document-send"
+                                    icon.name: LayoutMirroring.enabled ? "document-send-rtl" : "document-send"
                                     enabled: replyTextField.text !== ""
                                     onClicked: {
                                         listitem.model.dbusInterface.sendReply(replyTextField.text);
@@ -639,7 +670,7 @@ PlasmaComponents.ItemDelegate {
 
         // Commands
         RowLayout {
-            visible: remoteCommands.available
+            visible: remoteCommands.available && commandsModel.count > 0
             width: parent.width
             spacing: Kirigami.Units.smallSpacing
 
