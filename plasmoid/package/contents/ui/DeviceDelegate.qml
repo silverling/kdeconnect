@@ -26,8 +26,17 @@ PlasmaComponents.ItemDelegate {
 
     readonly property KDEConnect.DeviceDbusInterface device: KDEConnect.DeviceDbusInterfaceFactory.create(model.deviceId)
 
-    hoverEnabled: false
+    property bool notificationsExpanded: false
+
+    hoverEnabled: true
     down: false
+
+    background: Rectangle {
+        color: "transparent"
+        border.color: "transparent"
+    }
+
+    padding: Kirigami.Units.smallSpacing
 
     Battery {
         id: battery
@@ -153,6 +162,7 @@ PlasmaComponents.ItemDelegate {
     DropArea {
         id: fileDropArea
         anchors.fill: parent
+        z: -1  // Behind content so drops work but don't block hover
 
         onDropped: drop => {
             if (drop.hasUrls) {
@@ -161,107 +171,201 @@ PlasmaComponents.ItemDelegate {
             }
             drop.accepted = true;
         }
-
-        PlasmaCore.ToolTipArea {
-            id: dropAreaToolTip
-            anchors.fill: parent
-            active: true
-            mainText: i18n("File Transfer")
-            subText: i18n("Drop a file to transfer it onto your phone.")
-        }
     }
 
     contentItem: ColumnLayout {
-        spacing: Kirigami.Units.smallSpacing
+        id: device
+        spacing: Kirigami.Units.smallSpacing * 2
 
-        RowLayout {
-            width: parent.width
-            spacing: Kirigami.Units.smallSpacing
 
-            PlasmaComponents.Label {
-                id: deviceName
-                elide: Text.ElideRight
-                text: root.model.name
-                Layout.fillWidth: true
-                textFormat: Text.PlainText
+        PlasmaComponents.ItemDelegate {
+            id: deviceHeaderContainer
+            hoverEnabled: true
+            topPadding: Kirigami.Units.smallSpacing * 3
+            bottomPadding: topPadding
+            leftPadding: Kirigami.Units.smallSpacing * 2
+            rightPadding: leftPadding
+
+            Layout.fillWidth: true
+            
+            background: Rectangle {
+                color: deviceHeaderContainer.hovered ? 
+                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) : 
+                    "transparent"
+                opacity: 0.4
+                radius: Kirigami.Units.cornerRadius
+                border.color: deviceHeaderContainer.hovered ? 
+                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) : 
+                    "transparent"
+                border.width: 1
+                anchors.fill: parent
             }
 
-            PlasmaComponents.ToolButton {
-                icon.name: "krdc"
-                visible: virtualmonitor.available
-                text: i18n("Virtual Display")
-                checked: visible && virtualmonitor.plugin.active
-                checkable: true
+            // ToolTipArea that handles its own hover
+            PlasmaCore.ToolTipArea {
+                anchors.fill: parent
 
-                onClicked: {
-                    if (virtualmonitor.plugin.active) {
-                        virtualmonitor.plugin.stop();
-                        prompt.visible = false;
-                    } else {
-                        virtualmonitor.plugin.requestVirtualMonitor();
-                        prompt.subtitle = virtualmonitor.plugin.lastError;
-                        prompt.visible = prompt.subtitle.length > 0;
+                // Show tooltip when hovering empty space (not header, not notifications)
+                active: deviceHeaderContainer.hovered || fileDropArea.hovered
+                mainText: i18n("File Transfer")
+                subText: i18n("Drop a file to transfer it onto your phone.")
+            }
+
+            contentItem: RowLayout {
+                id: deviceHeader
+
+                Layout.preferredWidth: parent.width
+                Layout.fillHeight: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Heading {
+                    id: deviceName
+                    text: root.model.name
+                    level: 2  // Matches FormHeader style
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    Layout.fillWidth: true
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                PlasmaComponents.ToolButton {
+                    icon.name: "krdc"
+                    icon.width: Kirigami.Units.iconSizes.small
+                    icon.height: icon.width
+                    visible: virtualmonitor.available
+                    text: i18n("Virtual Display")
+                    checked: visible && virtualmonitor.plugin.active
+                    checkable: true
+
+                    onClicked: {
+                        if (virtualmonitor.plugin.active) {
+                            virtualmonitor.plugin.stop();
+                            prompt.visible = false;
+                        } else {
+                            virtualmonitor.plugin.requestVirtualMonitor();
+                            prompt.subtitle = virtualmonitor.plugin.lastError;
+                            prompt.visible = prompt.subtitle.length > 0;
+                        }
                     }
                 }
-            }
 
-            RowLayout {
-                id: connectionInformation
+                RowLayout {
+                    id: connectionInformation
 
-                visible: connectivity.available
-                spacing: Kirigami.Units.smallSpacing
+                    visible: connectivity.available
+                    spacing: Kirigami.Units.smallSpacing
 
-                // TODO: In the future, when the Connectivity Report plugin supports more than one
-                // subscription, add more signal strength icons to represent all the available
-                // connections.
+                    // TODO: In the future, when the Connectivity Report plugin supports more than one
+                    // subscription, add more signal strength icons to represent all the available
+                    // connections.
+
+                    Kirigami.Icon {
+                        id: celluarConnectionStrengthIcon
+                        source: connectivity.iconName
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        Layout.preferredWidth: Layout.preferredHeight
+                        Layout.alignment: Qt.AlignCenter
+                        visible: valid
+                    }
+
+                    PlasmaComponents.Label {
+                        // Fallback plain-text label. Only show this if the icon doesn't work.
+                        id: connectivityText
+                        text: connectivity.displayString
+                        textFormat: Text.PlainText
+                        visible: !celluarConnectionStrengthIcon.visible
+                    }
+                }
+
+                RowLayout {
+                    id: batteryInformation
+
+                    visible: battery.available && battery.charge > -1
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Kirigami.Icon {
+                        id: batteryIcon
+                        source: battery.iconName
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        Layout.preferredWidth: Layout.preferredHeight
+                        Layout.alignment: Qt.AlignCenter
+                    }
+
+                    PlasmaComponents.Label {
+                        id: batteryPercent
+                        text: i18nc("Battery charge percentage", "%1%", battery.charge)
+                        textFormat: Text.PlainText
+                    }
+                }
 
                 Kirigami.Icon {
-                    id: celluarConnectionStrengthIcon
-                    source: connectivity.iconName
-                    Layout.preferredHeight: connectivityText.height
+                    id: overflowMenu
+                    source: "application-menu"
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.small
                     Layout.preferredWidth: Layout.preferredHeight
-                    Layout.alignment: Qt.AlignCenter
-                    visible: valid
+                    color: Kirigami.Theme.textColor
+                    
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -Kirigami.Units.smallSpacing  // Increase hit area
+                        onClicked: menu.openRelative()
+                    }
                 }
 
-                PlasmaComponents.Label {
-                    // Fallback plain-text label. Only show this if the icon doesn't work.
-                    id: connectivityText
-                    text: connectivity.displayString
-                    textFormat: Text.PlainText
-                    visible: !celluarConnectionStrengthIcon.visible
-                }
-            }
-
-            RowLayout {
-                id: batteryInformation
-
-                visible: battery.available && battery.charge > -1
-                spacing: Kirigami.Units.smallSpacing
-
-                Kirigami.Icon {
-                    id: batteryIcon
-                    source: battery.iconName
-                    // Make the icon the same size as the text so that it doesn't dominate
-                    Layout.preferredHeight: batteryPercent.height
-                    Layout.preferredWidth: Layout.preferredHeight
-                    Layout.alignment: Qt.AlignCenter
+                Item {
+                    Layout.preferredWidth: Kirigami.Units.smallSpacing * 2
                 }
 
-                PlasmaComponents.Label {
-                    id: batteryPercent
-                    text: i18nc("Battery charge percentage", "%1%", battery.charge)
-                    textFormat: Text.PlainText
+                // Notifications Header
+                PlasmaComponents.ItemDelegate {
+                    visible: notificationsModel.count > 0
+                    enabled: true
+
+                    background: Rectangle {
+                        color: "transparent"
+                        border.color: "transparent"
+                        
+                        // MouseArea in background handles clicks on empty space
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: root.notificationsExpanded = !root.notificationsExpanded
+                            z: -1  // Behind contentItem so buttons work
+                        }
+                    }
+
+                    // Click anywhere on the header to toggle
+                    onClicked: root.notificationsExpanded = !root.notificationsExpanded
+
+                    contentItem: RowLayout {
+                        spacing: Kirigami.Units.smallSpacing
+
+                        // Collapse/Expand indicator
+                        Kirigami.Icon {
+                            id: collapseIcon
+                            source: root.notificationsExpanded ? "arrow-up" : "arrow-down"
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                            Layout.preferredWidth: Layout.preferredHeight
+                            color: Kirigami.Theme.textColor
+                        }
+
+                        PlasmaComponents.Label {
+                            text: i18n("Notifications:")
+                        }
+
+                        PlasmaComponents.ToolButton {
+                            enabled: true
+                            visible: notificationsModel.isAnyDimissable;
+                            Layout.alignment: Qt.AlignRight
+                            icon.name: "edit-clear-history"
+                            PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
+                            onClicked: notificationsModel.dismissAll();
+                        }
+                    }
                 }
-            }
-
-            PlasmaComponents.ToolButton {
-                id: overflowMenu
-
-                icon.name: "application-menu"
-                checked: menu.status === PlasmaExtras.Menu.Open
-
-                onPressed: menu.openRelative()
             }
         }
 
@@ -287,152 +391,250 @@ PlasmaComponents.ItemDelegate {
             }
         }
 
-        // Notifications
-        PlasmaComponents.ItemDelegate {
-            visible: notificationsModel.count > 0
-            enabled: true
+        Item {
             Layout.fillWidth: true
+            Layout.preferredHeight: root.notificationsExpanded ? notificationsColumn.implicitHeight : 0
+            clip: true
+            
+            Behavior on Layout.preferredHeight {
+                NumberAnimation {
+                    duration: Kirigami.Units.shortDuration
+                    easing.type: Easing.InOutQuad
+                }
+            }
 
-            contentItem: RowLayout {
+            ColumnLayout {
+                id: notificationsColumn
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
                 spacing: Kirigami.Units.smallSpacing
 
-                PlasmaComponents.Label {
-                    text: i18n("Notifications:")
-                }
-
-                PlasmaComponents.ToolButton {
-                    enabled: true
-                    visible: notificationsModel.isAnyDimissable;
-                    Layout.alignment: Qt.AlignRight
-                    icon.name: "edit-clear-history"
-                    PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
-                    onClicked: notificationsModel.dismissAll();
-                }
-            }
-        }
-
-        Repeater {
-            id: notificationsView
-
-            model: KDEConnect.NotificationsModel {
-                id: notificationsModel
-                deviceId: root.model.deviceId
-            }
-
-            delegate: PlasmaComponents.ItemDelegate {
-                id: listitem
-
-                required property int index
-                required property var model
-
-                enabled: true
-                onClicked: checked = !checked
-                Layout.fillWidth: true
-
-                property bool replying: false
-
-                contentItem: ColumnLayout {
-                    spacing: Kirigami.Units.smallSpacing
-
-                    RowLayout {
-                        spacing: Kirigami.Units.smallSpacing
-
-                        Kirigami.Icon {
-                            id: notificationIcon
-                            source: listitem.model.appIcon
-                            width: (valid && listitem.model.appIcon !== "") ? dismissButton.width : 0
-                            height: width
-                            Layout.alignment: Qt.AlignLeft
-                        }
-
-                        PlasmaComponents.Label {
-                            id: notificationLabel
-                            text: {
-                                const { appName, notitext, title } = listitem.model;
-                                const description = title !== "" ? (appName === title ? notitext : `${title}: ${notitext}`) : notitext;
-                                return `${appName}: ${description}`;
-                            }
-                            elide: listitem.checked ? Text.ElideNone : Text.ElideRight
-                            maximumLineCount: listitem.checked ? 0 : 1
-                            wrapMode: Text.Wrap
-                            Layout.fillWidth: true
-                        }
-
-                        PlasmaComponents.ToolButton {
-                            id: replyButton
-                            visible: listitem.model.repliable
-                            enabled: listitem.model.repliable && !listitem.replying
-                            icon.name: "mail-reply-sender"
-                            PlasmaComponents.ToolTip.text: i18n("Reply")
-                            onClicked: {
-                                listitem.replying = true;
-                                replyTextField.forceActiveFocus();
-                            }
-                        }
-
-                        PlasmaComponents.ToolButton {
-                            id: dismissButton
-                            visible: notificationsModel.isAnyDimissable;
-                            enabled: listitem.model.dismissable
-                            Layout.alignment: Qt.AlignRight
-                            icon.name: "window-close"
-                            PlasmaComponents.ToolTip.text: i18n("Dismiss")
-                            onClicked: listitem.model.dbusInterface.dismiss();
-                        }
+                Repeater {
+                    id: notificationsView
+                    
+                    model: KDEConnect.NotificationsModel {
+                        id: notificationsModel
+                        deviceId: root.model.deviceId
                     }
 
-                    RowLayout {
-                        visible: listitem.replying
-                        width: notificationLabel.width + replyButton.width + dismissButton.width + Kirigami.Units.smallSpacing * 2
-                        spacing: Kirigami.Units.smallSpacing
+                    delegate: PlasmaComponents.ItemDelegate {
+                        id: listitem
 
-                        PlasmaComponents.Button {
-                            id: replyCancelButton
-                            Layout.alignment: Qt.AlignBottom
-                            text: i18n("Cancel")
-                            display: PlasmaComponents.AbstractButton.IconOnly
-                            PlasmaComponents.ToolTip {
-                                text: replyCancelButton.text
-                            }
-                            icon.name: "dialog-cancel"
-                            onClicked: {
-                                replyTextField.text = "";
-                                listitem.replying = false;
-                            }
-                        }
+                        required property int index
+                        required property var model
 
-                        PlasmaComponents.TextArea {
-                            id: replyTextField
-                            placeholderText: i18nc("@info:placeholder", "Reply to %1…", listitem.model.appName)
-                            wrapMode: TextEdit.Wrap
-                            Layout.fillWidth: true
-                            Keys.onPressed: event => {
-                                if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
-                                    replySendButton.clicked();
-                                    event.accepted = true;
-                                }
-                                if (event.key === Qt.Key_Escape) {
-                                    replyCancelButton.clicked();
-                                    event.accepted = true;
-                                }
+                        hoverEnabled: true
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: implicitHeight
+
+                        leftPadding: Kirigami.Units.smallSpacing * 2
+                        rightPadding: leftPadding
+                        topPadding: Kirigami.Units.smallSpacing * 3
+                        bottomPadding: topPadding
+
+                        Behavior on Layout.preferredHeight {
+                            NumberAnimation {
+                                duration: Kirigami.Units.shortDuration
+                                easing.type: Easing.InOutQuad
                             }
                         }
 
-                        PlasmaComponents.Button {
-                            Layout.alignment: Qt.AlignBottom
-                            id: replySendButton
-                            text: i18n("Send")
-                            icon.name: "document-send"
-                            enabled: replyTextField.text !== ""
-                            onClicked: {
-                                listitem.model.dbusInterface.sendReply(replyTextField.text);
-                                replyTextField.text = "";
-                                listitem.replying = false;
+                        clip: true
+
+                        background: Rectangle {
+                            color: listitem.hovered ? 
+                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) : 
+                                "transparent"
+                            opacity: 0.4
+                            radius: Kirigami.Units.cornerRadius
+                            border.color: listitem.hovered ? 
+                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) : 
+                                "transparent"
+                            border.width: 1
+                            anchors.fill: parent
+                        }
+
+                        Kirigami.Theme.colorSet: Kirigami.Theme.View
+                        Kirigami.Theme.inherit: false
+
+                        enabled: true
+                        onClicked: checked = !checked
+
+                        property bool replying: false
+
+                        contentItem: ColumnLayout {
+                            spacing: Kirigami.Units.smallSpacing
+
+                            RowLayout {
+                                spacing: Kirigami.Units.largeSpacing
+
+                                Layout.alignment: Qt.AlignTop
+
+                                ColumnLayout {
+                                    spacing: Kirigami.Units.mediumSpacing
+                                    Layout.alignment: Qt.AlignTop
+
+                                    RowLayout {
+                                        id: notificationHead
+                                        spacing: Kirigami.Units.largeSpacing
+                                        Layout.alignment: Qt.AlignTop
+
+                                        Kirigami.Icon {
+                                            id: notificationIcon
+                                            source: listitem.model.appIcon
+                                            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                                            Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                                            Layout.alignment: Qt.AlignVCenter
+                                        }
+
+                                        ColumnLayout {
+                                            spacing: Kirigami.Units.smallSpacing / 2
+
+                                            PlasmaComponents.Label {
+                                                id: notificationAppName
+                                                text: listitem.model.appName
+                                                font.weight: Font.Medium
+                                                elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                                maximumLineCount: listitem.checked ? 0 : 1
+                                                wrapMode: Text.Wrap
+                                                Layout.fillWidth: true
+
+                                                color: Kirigami.ColorUtils.tintWithAlpha(
+                                                    Kirigami.Theme.backgroundColor,
+                                                    Kirigami.Theme.textColor,
+                                                    0.85
+                                                )
+                                            }
+
+                                            PlasmaComponents.Label {
+                                                id: notificationTitle
+                                                text: listitem.model.title
+                                                font.bold: true
+                                                visible: text.length > 0
+                                                elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                                maximumLineCount: listitem.checked ? 0 : 1
+                                                wrapMode: Text.Wrap
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+
+                                        PlasmaComponents.ToolButton {
+                                            id: replyButton
+                                            visible: listitem.model.repliable
+                                            enabled: listitem.model.repliable && !listitem.replying
+                                            icon.name: "mail-reply-sender"
+                                            PlasmaComponents.ToolTip.text: i18n("Reply")
+                                            onClicked: {
+                                                listitem.replying = true;
+                                                replyTextField.forceActiveFocus();
+                                            }
+                                        }
+
+                                        PlasmaComponents.ToolButton {
+                                            id: dismissButton
+                                            visible: notificationsModel.isAnyDimissable;
+                                            enabled: listitem.model.dismissable
+                                            Layout.alignment: Qt.AlignRight
+                                            icon.name: "window-close"
+                                            PlasmaComponents.ToolTip.text: i18n("Dismiss")
+                                            onClicked: listitem.model.dbusInterface.dismiss();
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        spacing: 0
+
+                                        PlasmaComponents.Label {
+                                            id: notificationNotitext
+                                            text: listitem.model.notitext
+                                            visible: text.length > 0
+                                            elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                            maximumLineCount: listitem.checked ? 0 : 1
+                                            wrapMode: Text.Wrap
+                                            Layout.fillWidth: true
+                                            Layout.leftMargin: notificationIcon.width + Kirigami.Units.largeSpacing
+                                        }
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                visible: listitem.replying
+                                Layout.preferredWidth: replyButton.width + dismissButton.width + Kirigami.Units.smallSpacing * 2
+                                spacing: Kirigami.Units.smallSpacing
+
+                                PlasmaComponents.Button {
+                                    id: replyCancelButton
+                                    hoverEnabled: true
+                                    Layout.alignment: Qt.AlignBottom
+                                    text: i18n("Cancel")
+                                    padding: replyTextField.padding
+                                    background: Rectangle {
+                                        color: replyCancelButton.enabled && replyCancelButton.hovered ?
+                                            Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.2) : 
+                                            "transparent"
+
+                                        border.color: replyCancelButton.enabled && replyCancelButton.hovered ? Kirigami.Theme.highlightColor : "transparent"
+                                        radius: Kirigami.Units.cornerRadius
+                                    }
+                                    display: PlasmaComponents.AbstractButton.IconOnly
+                                    PlasmaComponents.ToolTip {
+                                        text: replyCancelButton.text
+                                    }
+                                    icon.name: "dialog-cancel"
+                                    onClicked: {
+                                        replyTextField.text = "";
+                                        listitem.replying = false;
+                                    }
+                                }
+
+                                PlasmaComponents.TextArea {
+                                    id: replyTextField
+                                    placeholderText: i18nc("@info:placeholder", "Reply to %1…", listitem.model.appName)
+                                    wrapMode: TextEdit.Wrap
+                                    Layout.fillWidth: true
+                                    Keys.onPressed: event => {
+                                        if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
+                                            replySendButton.clicked();
+                                            event.accepted = true;
+                                        }
+                                        if (event.key === Qt.Key_Escape) {
+                                            replyCancelButton.clicked();
+                                            event.accepted = true;
+                                        }
+                                    }
+                                }
+
+                                PlasmaComponents.Button {
+                                    Layout.alignment: Qt.AlignBottom
+                                    id: replySendButton
+                                    hoverEnabled: true
+                                    text: i18n("Send")
+                                    padding: replyTextField.padding
+                                    background: Rectangle {
+                                        color: replySendButton.enabled && replySendButton.hovered ?
+                                            Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.2) : 
+                                            "transparent"
+
+                                        border.color: replySendButton.enabled && replySendButton.hovered ? Kirigami.Theme.highlightColor : "transparent"
+                                        radius: Kirigami.Units.cornerRadius
+                                    }
+                                    icon.name: "document-send"
+                                    enabled: replyTextField.text !== ""
+                                    onClicked: {
+                                        listitem.model.dbusInterface.sendReply(replyTextField.text);
+                                        replyTextField.text = "";
+                                        listitem.replying = false;
+                                    }
+                                }
                             }
                         }
                     }
                 }
+
             }
+
         }
 
         // Commands

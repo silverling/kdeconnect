@@ -24,6 +24,8 @@ PlasmaExtras.Representation {
 
     collapseMarginsHint: true
 
+    // When hovered, set its background color to hover color and border to that same color, just like a wifi network on the other applet
+
     KDEConnect.DevicesModel {
         id: allDevicesModel
     }
@@ -35,6 +37,7 @@ PlasmaExtras.Representation {
 
     PlasmaComponents3.ScrollView {
         anchors.fill: parent
+        contentWidth: availableWidth - contentItem.leftMargin - contentItem.rightMargin
 
         contentItem: ListView {
             id: devicesView
@@ -42,6 +45,10 @@ PlasmaExtras.Representation {
             spacing: Kirigami.Units.smallSpacing
 
             clip: true
+
+            leftMargin: Kirigami.Units.smallSpacing * 2
+            rightMargin: Kirigami.Units.smallSpacing * 2
+            bottomMargin: Kirigami.Units.smallSpacing * 2
 
             delegate: DeviceDelegate {
                 width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin

@@ -42,6 +42,7 @@ PlasmoidItem {
     Plasmoid.status: connectedDeviceModel.count > 0 ? PlasmaCore.Types.ActiveStatus : PlasmaCore.Types.PassiveStatus
 
     fullRepresentation: FullRepresentation {
+        Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
         devicesModel: connectedDeviceModel
     }
 
