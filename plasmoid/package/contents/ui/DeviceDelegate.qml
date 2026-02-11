@@ -394,7 +394,7 @@ PlasmaComponents.ItemDelegate {
                                 highlighted: hovered
 
                                 PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
-                                onClicked: notificationsModel.dismissAll();
+                                onClicked: dismissAllAnimation.start();
                             }
                         }
                     }
@@ -425,6 +425,7 @@ PlasmaComponents.ItemDelegate {
         }
 
         Item {
+            id: notificationsContainer
             Layout.fillWidth: true
             Layout.margins: 0
             Layout.preferredHeight: root.notificationsExpanded ? notificationsColumn.implicitHeight : 0
@@ -438,12 +439,46 @@ PlasmaComponents.ItemDelegate {
                 }
             }
 
-            ColumnLayout {
+            // Dismiss all animation - slides the entire container
+            SequentialAnimation {
+                id: dismissAllAnimation
+                NumberAnimation { 
+                    target: notificationsColumn
+                    property: "x"
+                    to: LayoutMirroring.enabled ? -notificationsContainer.width : notificationsContainer.width
+                    duration: Kirigami.Units.shortDuration
+                }
+                ScriptAction { 
+                    script: {
+                        notificationsModel.dismissAll();
+                        notificationsColumn.x = 0; // Instantly reset position
+                    }
+                }
+            }
+
+            Column {
                 id: notificationsColumn
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
+                width: parent.width
                 spacing: Kirigami.Units.smallSpacing
+
+                // Animate items moving to new positions when others are removed
+                move: Transition {
+                    NumberAnimation {
+                        properties: "y"
+                        duration: Kirigami.Units.shortDuration
+                        easing.type: Easing.InOutQuad
+                    }
+                }
+
+                // Smooth fade in for new items
+                add: Transition {
+                    NumberAnimation {
+                        properties: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Kirigami.Units.shortDuration
+                    }
+                }
 
                 Repeater {
                     id: notificationsView
@@ -460,8 +495,8 @@ PlasmaComponents.ItemDelegate {
                         required property var model
 
                         hoverEnabled: true
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: implicitHeight
+                        width: parent.width
+                        height: implicitHeight
 
 
                         leftPadding: deviceHeaderContainer.leftPadding
@@ -469,7 +504,7 @@ PlasmaComponents.ItemDelegate {
                         topPadding: deviceHeaderContainer.topPadding
                         bottomPadding: deviceHeaderContainer.bottomPadding
 
-                        Behavior on Layout.preferredHeight {
+                        Behavior on height {
                             NumberAnimation {
                                 duration: Kirigami.Units.shortDuration
                                 easing.type: Easing.InOutQuad
