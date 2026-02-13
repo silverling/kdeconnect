@@ -321,7 +321,6 @@ PlasmaComponents.ItemDelegate {
                         icon.name: "application-menu"
                         Layout.preferredHeight: Kirigami.Units.iconSizes.medium
                         Layout.preferredWidth: Layout.preferredHeight
-                        display: PlasmaComponents.AbstractButton.IconOnly
 
                         highlighted: hovered
 
@@ -388,8 +387,6 @@ PlasmaComponents.ItemDelegate {
                         icon.name: "edit-clear-history"
                         icon.width: Kirigami.Units.iconSizes.smallMedium
                         icon.height: icon.width
-
-                        highlighted: hovered
 
                         PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
                         PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
