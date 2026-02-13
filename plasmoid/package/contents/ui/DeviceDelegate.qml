@@ -163,7 +163,6 @@ PlasmaComponents.ItemDelegate {
     DropArea {
         id: fileDropArea
         anchors.fill: parent
-        z: -1  // Behind content so drops work but don't block hover
 
         onDropped: drop => {
             if (drop.hasUrls) {
@@ -204,12 +203,13 @@ PlasmaComponents.ItemDelegate {
                 anchors.fill: parent
             }
 
-            // ToolTipArea that handles its own hover
+            // ToolTipArea covering entire header area
             PlasmaCore.ToolTipArea {
                 anchors.fill: parent
-
-                // Show tooltip when hovering empty space (not header, not notifications)
-                active: deviceHeaderContainer.hovered || fileDropArea.hovered
+                z: -1  // Behind content so it doesn't block interactions
+                
+                // Show only when hovering empty space (not hovering any interactive buttons)
+                active: deviceHeaderContainer.hovered && !overflowMenu.hovered && !virtualMonitorButton.hovered && !dismissAllButton.hovered
                 mainText: i18n("File Transfer")
                 subText: i18n("Drop a file to transfer it onto your phone.")
             }
@@ -232,14 +232,16 @@ PlasmaComponents.ItemDelegate {
                         level: 2  // Matches FormHeader style
                         elide: Text.ElideRight
                         maximumLineCount: 1
-                        Layout.fillWidth: true
                     }
 
+                    // Spacer - pushes indicators/buttons to the right. Explicitly non-interactive.
                     Item {
                         Layout.fillWidth: true
+                        enabled: false  // Will not capture mouse/hover/drop events
                     }
 
                     PlasmaComponents.ToolButton {
+                        id: virtualMonitorButton
                         icon.name: "krdc"
                         icon.width: Kirigami.Units.iconSizes.small
                         icon.height: icon.width
@@ -248,6 +250,10 @@ PlasmaComponents.ItemDelegate {
                         display: PlasmaComponents.AbstractButton.IconOnly
                         checked: visible && virtualmonitor.plugin.active
                         checkable: true
+                        
+                        hoverEnabled: true
+                        PlasmaComponents.ToolTip.text: text
+                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
 
                         onClicked: {
                             if (virtualmonitor.plugin.active) {
@@ -321,6 +327,7 @@ PlasmaComponents.ItemDelegate {
                         highlighted: hovered
 
                         PlasmaComponents.ToolTip.text: i18n("More options")
+                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
 
                         onClicked: menu.openRelative()
                     }
@@ -329,74 +336,66 @@ PlasmaComponents.ItemDelegate {
 
                 // Notifications Header
                 RowLayout {
+                    visible: notificationsModel.count > 0
                     Layout.fillWidth: true
-
                     Layout.margins: 0
+                    spacing: Kirigami.Units.smallSpacing
 
-                    PlasmaComponents.ItemDelegate {
-                        visible: notificationsModel.count > 0
-                        enabled: true
+                    // Collapse/Expand indicator - clickable
+                    Kirigami.Icon {
+                        id: collapseIcon
+                        source: "arrow-down"
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                        Layout.preferredWidth: Layout.preferredHeight
+                        color: Kirigami.Theme.textColor
+
+                        rotation: root.notificationsExpanded ? 180 : 0
+
+                        Behavior on rotation {
+                            NumberAnimation {
+                                duration: Kirigami.Units.shortDuration
+                                easing.type: Easing.InOutQuad
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: root.notificationsExpanded = !root.notificationsExpanded
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                    }
+
+                    PlasmaComponents.Label {
+                        text: i18n("Notifications")
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: root.notificationsExpanded = !root.notificationsExpanded
+                            cursorShape: Qt.PointingHandCursor
+                        }
+                    }
+
+                    // Spacer - pushes button to the right. Explicitly non-interactive.
+                    Item {
                         Layout.fillWidth: true
+                        enabled: false  // Will not capture mouse/hover/drop events
+                    }
 
-                        background: Rectangle {
-                            color: "transparent"
-                            border.color: "transparent"
+                    PlasmaComponents.ToolButton {
+                        id: dismissAllButton
+                        enabled: true
+                        visible: notificationsModel.isAnyDimissable;
+                        Layout.alignment: Qt.AlignRight
+                        icon.name: "edit-clear-history"
+                        icon.width: Kirigami.Units.iconSizes.smallMedium
+                        icon.height: icon.width
 
-                            // MouseArea in background handles clicks on empty space
-                            MouseArea {
-                                anchors.fill: parent
-                                onClicked: root.notificationsExpanded = !root.notificationsExpanded
-                                z: -1  // Behind contentItem so buttons work
-                            }
-                        }
+                        hoverEnabled: true
+                        highlighted: hovered
 
-                        // Click anywhere on the header to toggle
-                        onClicked: root.notificationsExpanded = !root.notificationsExpanded
-
-                        contentItem: RowLayout {
-                            spacing: Kirigami.Units.smallSpacing
-
-                            // Collapse/Expand indicator
-                            Kirigami.Icon {
-                                id: collapseIcon
-                                source: "arrow-down"  // Single icon, rotated instead of swapped
-                                Layout.preferredHeight: Kirigami.Units.iconSizes.small
-                                Layout.preferredWidth: Layout.preferredHeight
-                                color: Kirigami.Theme.textColor
-
-                                rotation: root.notificationsExpanded ? 180 : 0
-
-                                Behavior on rotation {
-                                    NumberAnimation {
-                                        duration: Kirigami.Units.shortDuration  // Match list animation
-                                        easing.type: Easing.InOutQuad         // Match list easing
-                                    }
-                                }
-                            }
-
-                            PlasmaComponents.Label {
-                                text: i18n("Notifications")
-                            }
-
-                            Item {
-                                Layout.fillWidth: true
-                            }
-
-                            PlasmaComponents.ToolButton {
-                                enabled: true
-                                visible: notificationsModel.isAnyDimissable;
-                                Layout.alignment: Qt.AlignRight
-                                icon.name: "edit-clear-history"
-                                icon.width: Kirigami.Units.iconSizes.smallMedium
-                                icon.height: icon.width
-
-                                hoverEnabled: true
-                                highlighted: hovered
-
-                                PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
-                                onClicked: dismissAllAnimation.start();
-                            }
-                        }
+                        PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
+                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        onClicked: dismissAllAnimation.start();
                     }
                 }
             }
