@@ -433,7 +433,7 @@ PlasmaComponents.ItemDelegate {
                 }
             }
 
-            // Dismiss all animation - slides the entire container
+            // Dismiss all animation - slides and fades out the entire container
             SequentialAnimation {
                 id: dismissAllAnimation
                 NumberAnimation { 
@@ -445,7 +445,17 @@ PlasmaComponents.ItemDelegate {
                 ScriptAction { 
                     script: {
                         notificationsModel.dismissAll();
-                        notificationsColumn.x = 0; // Instantly reset position
+                    }
+                }
+                PauseAnimation {
+                    duration: 50 // Small delay to ensure model update propagates
+                }
+                ScriptAction {
+                    script: {
+                        // Only reset if all notifications are gone
+                        if (notificationsModel.count === 0) {
+                            notificationsColumn.x = 0;
+                        }
                     }
                 }
             }
