@@ -326,7 +326,7 @@ PlasmaComponents.ItemDelegate {
                         hoverEnabled: true
                         highlighted: hovered
 
-                        PlasmaComponents.ToolTip.text: i18n("More options")
+                        PlasmaComponents.ToolTip.text: i18n("More options…")
                         PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
 
                         onClicked: menu.openRelative()
