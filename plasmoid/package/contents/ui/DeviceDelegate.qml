@@ -323,7 +323,6 @@ PlasmaComponents.ItemDelegate {
                         Layout.preferredWidth: Layout.preferredHeight
                         display: PlasmaComponents.AbstractButton.IconOnly
 
-                        hoverEnabled: true
                         highlighted: hovered
 
                         PlasmaComponents.ToolTip.text: i18n("More options…")
@@ -390,7 +389,6 @@ PlasmaComponents.ItemDelegate {
                         icon.width: Kirigami.Units.iconSizes.smallMedium
                         icon.height: icon.width
 
-                        hoverEnabled: true
                         highlighted: hovered
 
                         PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
@@ -647,7 +645,6 @@ PlasmaComponents.ItemDelegate {
 
                                 PlasmaComponents.ToolButton {
                                     id: replyCancelButton
-                                    hoverEnabled: true
                                     Layout.alignment: Qt.AlignBottom
                                     text: i18n("Cancel")
                                     padding: replyTextField.padding
@@ -682,7 +679,6 @@ PlasmaComponents.ItemDelegate {
                                 PlasmaComponents.ToolButton {
                                     Layout.alignment: Qt.AlignBottom
                                     id: replySendButton
-                                    hoverEnabled: true
                                     text: i18n("Send")
                                     padding: replyTextField.padding
                                     icon.name: LayoutMirroring.enabled ? "document-send-rtl" : "document-send"
