@@ -32,10 +32,7 @@ PlasmaComponents.ItemDelegate {
     hoverEnabled: true
     down: false
 
-    background: Rectangle {
-        color: "transparent"
-        border.color: "transparent"
-    }
+    background: Item {}
 
     padding: Kirigami.Units.smallSpacing
 
