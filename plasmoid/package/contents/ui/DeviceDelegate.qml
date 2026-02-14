@@ -467,7 +467,7 @@ PlasmaComponents.ItemDelegate {
                     NumberAnimation {
                         properties: "y"
                         duration: Kirigami.Units.shortDuration
-                        easing.type: Easing.InOutQuad
+                        easing.type: Easing.OutInQuad
                     }
                 }
 
