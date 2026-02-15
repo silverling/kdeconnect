@@ -499,6 +499,10 @@ PlasmaComponents.ItemDelegate {
                         width: parent.width
                         height: implicitHeight
 
+                        clip: true
+
+                        // Control animation suppression (for instant collapsing)
+                        property bool _suppressAnimations: false
 
                         leftPadding: deviceHeaderContainer.leftPadding
                         rightPadding: deviceHeaderContainer.rightPadding
@@ -512,8 +516,6 @@ PlasmaComponents.ItemDelegate {
                             }
                         }
 
-                        clip: true
-
                         // Dismiss with animation
                         SequentialAnimation {
                             id: dismissAnimation
@@ -521,9 +523,11 @@ PlasmaComponents.ItemDelegate {
                             ScriptAction { script: listitem.model.dbusInterface.dismiss() }
                         }
 
-                        Behavior on x {
+                        Behavior on height {
+                            enabled: !listitem._suppressAnimations
                             NumberAnimation {
                                 duration: Kirigami.Units.shortDuration
+                                easing.type: Easing.InOutQuad
                             }
                         }
 
@@ -545,6 +549,32 @@ PlasmaComponents.ItemDelegate {
 
                         enabled: true
                         onClicked: checked = !checked
+
+                        // Timer to delay collapse until list animation finishes
+                        Timer {
+                            id: collapseDelayTimer
+                            interval: Kirigami.Units.shortDuration  // Match the list collapse duration
+                            onTriggered: {
+                                listitem._suppressAnimations = true
+                                listitem.checked = false
+                                listitem._suppressAnimations = false
+                            }
+                        }
+
+                        // Collapse if notification list is collapsed
+                        // Watch for list expansion state changes
+                        Connections {
+                            target: root
+                            function onNotificationsExpandedChanged() {
+                                if (!root.notificationsExpanded) {
+                                    collapseDelayTimer.start()
+                                } else {
+                                    collapseDelayTimer.stop()
+                                    // Optional: reset checked state immediately when expanding
+                                    // listitem.checked = false
+                                }
+                            }
+                        }
 
                         property bool replying: false
 
