@@ -651,7 +651,6 @@ PlasmaComponents.ItemDelegate {
                                         id: notificationTitle
                                         text: listitem.model.title
                                         level: 2
-                                        font.weight: Font.DemiBold
                                         visible: text.length > 0
                                         elide: listitem.checked ? Text.ElideNone : Text.ElideRight
                                         maximumLineCount: listitem.checked ? 0 : 1
