@@ -58,7 +58,17 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
         }
         const QJsonObject commandJson = value.toObject();
         qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Running:" << COMMAND << ARGS << commandJson[QStringLiteral("command")].toString();
-        QProcess::startDetached(QStringLiteral(COMMAND), QStringList{QStringLiteral(ARGS), commandJson[QStringLiteral("command")].toString()});
+        QProcess process = QProcess();
+        process.start(QStringLiteral(COMMAND), QStringList{QStringLiteral(ARGS), commandJson[QStringLiteral("command")].toString()});
+        process.setProcessChannelMode(QProcess::MergedChannels);
+
+        QByteArray data;
+        while(process.waitForReadyRead())
+            data.append(process.readAll());
+        QByteArray output = data.data();
+        qCInfo((KDECONNECT_PLUGIN_RUNCOMMAND())) << "Output: " << output;
+        NetworkPacket np(PACKET_TYPE_RUNCOMMAND, {{QStringLiteral("commandOutput"), output}});
+        sendPacket(np);
     } else if (np.has(QStringLiteral("setup"))) {
         OpenConfig oc;
         oc.openConfiguration(device()->id(), QStringLiteral("kdeconnect_runcommand"));
