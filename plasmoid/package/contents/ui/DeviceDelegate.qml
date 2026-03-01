@@ -603,10 +603,10 @@ PlasmaComponents.ItemDelegate {
                                             Layout.alignment: Qt.AlignVCenter
                                         }
 
-                                        PlasmaComponents.Label {
+                                        Kirigami.Heading {
                                             id: notificationAppName
                                             text: listitem.model.appName
-                                            font.weight: Font.Medium
+                                            level: 5
                                             elide: listitem.checked ? Text.ElideNone : Text.ElideRight
                                             maximumLineCount: listitem.checked ? 0 : 1
                                             wrapMode: Text.Wrap
@@ -651,6 +651,7 @@ PlasmaComponents.ItemDelegate {
                                         id: notificationTitle
                                         text: listitem.model.title
                                         level: 2
+                                        font.weight: Font.Medium
                                         visible: text.length > 0
                                         elide: listitem.checked ? Text.ElideNone : Text.ElideRight
                                         maximumLineCount: listitem.checked ? 0 : 1
