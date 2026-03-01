@@ -187,18 +187,7 @@ PlasmaComponents.ItemDelegate {
             Layout.fillWidth: true
             Layout.margins: 0
 
-            background: Rectangle {
-                color: deviceHeaderContainer.hovered ?
-                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) :
-                    "transparent"
-                opacity: 0.4
-                radius: Kirigami.Units.cornerRadius
-                border.color: deviceHeaderContainer.hovered ?
-                    Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) :
-                    "transparent"
-                border.width: 1
-                anchors.fill: parent
-            }
+            background: Item {}
 
             // ToolTipArea covering entire header area
             PlasmaCore.ToolTipArea {
@@ -531,18 +520,7 @@ PlasmaComponents.ItemDelegate {
                             }
                         }
 
-                        background: Rectangle {
-                            color: listitem.hovered ?
-                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 0.6) :
-                                "transparent"
-                            opacity: 0.4
-                            radius: Kirigami.Units.cornerRadius
-                            border.color: listitem.hovered ?
-                                Kirigami.ColorUtils.tintWithAlpha(Kirigami.Theme.backgroundColor, Kirigami.Theme.highlightColor, 1) :
-                                "transparent"
-                            border.width: 1
-                            anchors.fill: parent
-                        }
+                        background: Item {}
 
                         Kirigami.Theme.colorSet: Kirigami.Theme.View
                         Kirigami.Theme.inherit: false
