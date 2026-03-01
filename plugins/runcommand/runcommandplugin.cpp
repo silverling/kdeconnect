@@ -63,12 +63,12 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
         process.setProcessChannelMode(QProcess::MergedChannels);
 
         QByteArray data;
-        while(process.waitForReadyRead())
+        while (process.waitForReadyRead())
             data.append(process.readAll());
         QByteArray output = data.data();
-        qCInfo((KDECONNECT_PLUGIN_RUNCOMMAND())) << "Output: " << output;
-        NetworkPacket np(PACKET_TYPE_RUNCOMMAND, {{QStringLiteral("commandOutput"), output}});
-        sendPacket(np);
+        qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Output: " << output;
+        NetworkPacket npOutput(PACKET_TYPE_RUNCOMMAND, {{QStringLiteral("commandOutput"), output}});
+        sendPacket(npOutput);
     } else if (np.has(QStringLiteral("setup"))) {
         OpenConfig oc;
         oc.openConfiguration(device()->id(), QStringLiteral("kdeconnect_runcommand"));
