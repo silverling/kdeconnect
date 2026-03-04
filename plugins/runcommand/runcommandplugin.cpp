@@ -49,6 +49,10 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
     }
 
     if (np.has(QStringLiteral("key"))) {
+        if (process.state() == QProcess::Running) {
+            process.kill();
+            process.waitForFinished();
+        }
         QJsonDocument commandsDocument = QJsonDocument::fromJson(config()->getByteArray(QStringLiteral("commands"), "{}"));
         QJsonObject commands = commandsDocument.object();
         QString key = np.get<QString>(QStringLiteral("key"));
@@ -64,6 +68,10 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
     } else if (np.has(QStringLiteral("setup"))) {
         OpenConfig oc;
         oc.openConfiguration(device()->id(), QStringLiteral("kdeconnect_runcommand"));
+    } else if (np.has(QStringLiteral("stop"))) {
+        if (process.state() == QProcess::Running) {
+            process.kill();
+        }
     }
 }
 
@@ -95,7 +103,7 @@ void RunCommandPlugin::onProcessReadyReadState()
     sendOutput(extractedLines);
 }
 
-void RunCommandPlugin::sendOutput(const std::string& output) const
+void RunCommandPlugin::sendOutput(const std::string &output) const
 {
     qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Sending Output: " << output;
     QVariant outputValue = QString::fromStdString(output);

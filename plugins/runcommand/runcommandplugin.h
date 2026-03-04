@@ -31,5 +31,5 @@ private:
     void sendConfig();
     void onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
     void onProcessReadyReadState();
-    void sendOutput(const std::string& output) const;
+    void sendOutput(const std::string &output) const;
 };
