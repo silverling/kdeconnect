@@ -205,8 +205,13 @@ bool X11RemoteInput::handlePacket(const NetworkPacket &np)
 
     } else { // Is a mouse move event
         if (dx || dy) {
-            QPoint point = QCursor::pos();
-            QCursor::setPos(point.x() + (int)dx, point.y() + (int)dy);
+            Display *display = QX11Info::display();
+            if (!display) {
+                return false;
+            }
+
+            XWarpPointer(display, None, None, 0, 0, 0, 0, (int)dx, (int)dy);
+            XFlush(display);
         } else if (np.has(QStringLiteral("x")) || np.has(QStringLiteral("y"))) {
             QCursor::setPos(x, y);
         }
