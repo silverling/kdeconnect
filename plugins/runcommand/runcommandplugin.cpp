@@ -50,8 +50,8 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
 
     if (np.has(QStringLiteral("key"))) {
         if (process.state() == QProcess::Running) {
-            process.kill();
-            process.waitForFinished();
+            process.terminate();
+            process.waitForFinished(3000);
         }
         QJsonDocument commandsDocument = QJsonDocument::fromJson(config()->getByteArray(QStringLiteral("commands"), "{}"));
         QJsonObject commands = commandsDocument.object();
@@ -61,9 +61,12 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
             qCWarning(KDECONNECT_PLUGIN_RUNCOMMAND) << key << "is not a configured command";
         }
         const QJsonObject commandJson = value.toObject();
+
         qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Running:" << COMMAND << ARGS << commandJson[QStringLiteral("command")].toString();
         connect(&process, &QProcess::readyReadStandardOutput, this, &RunCommandPlugin::onProcessReadyReadState);
         connect(&process, &QProcess::finished, this, &RunCommandPlugin::onProcessFinished);
+        process.setProcessChannelMode(QProcess::MergedChannels);
+        process.setReadChannel(QProcess::StandardOutput);
         process.start(QStringLiteral(COMMAND), QStringList{QStringLiteral(ARGS), commandJson[QStringLiteral("command")].toString()});
     } else if (np.has(QStringLiteral("setup"))) {
         OpenConfig oc;
@@ -84,30 +87,28 @@ void RunCommandPlugin::onProcessFinished(int exitCode, QProcess::ExitStatus exit
 
 void RunCommandPlugin::onProcessReadyReadState()
 {
-    process.setProcessChannelMode(QProcess::MergedChannels);
-    process.setReadChannel(QProcess::StandardOutput);
     QTextStream stream(&process);
     int extractedLinesCount = 0;
-    std::string extractedLines;
+    QString buffer;
+    QTextStream extractedLines(&buffer);
     while (!stream.atEnd()) {
         extractedLinesCount++;
-        extractedLines += stream.readLine().toStdString();
+        extractedLines << stream.readLine();
         if (extractedLinesCount == 5) {
-            sendOutput(extractedLines);
-            extractedLines = "";
+            sendOutput(extractedLines.readAll());
+            extractedLines.flush();
             extractedLinesCount = 0;
         } else {
-            extractedLines += "\n";
+            extractedLines << "\n";
         }
     }
-    sendOutput(extractedLines);
+    sendOutput(extractedLines.readAll());
 }
 
-void RunCommandPlugin::sendOutput(const std::string &output) const
+void RunCommandPlugin::sendOutput(const QString &output) const
 {
     qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Sending Output: " << output;
-    QVariant outputValue = QString::fromStdString(output);
-    NetworkPacket npOutput(PACKET_TYPE_RUNCOMMAND, {{QStringLiteral("commandOutput"), outputValue}});
+    NetworkPacket npOutput(PACKET_TYPE_RUNCOMMAND, {{QStringLiteral("commandOutput"), output}});
     sendPacket(npOutput);
 }
 
