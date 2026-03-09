@@ -52,10 +52,8 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
 
     if (np.has(QStringLiteral("key"))) {
         if (currentProcess) {
-            disconnect(currentProcess, &QProcess::readyReadStandardOutput,
-                       this, &RunCommandPlugin::onProcessReadyReadState);
-            disconnect(currentProcess, &QProcess::finished,
-                       this, &RunCommandPlugin::onProcessFinished);
+            disconnect(currentProcess, &QProcess::readyReadStandardOutput, this, &RunCommandPlugin::onProcessReadyReadState);
+            disconnect(currentProcess, &QProcess::finished, this, &RunCommandPlugin::onProcessFinished);
             currentProcess = nullptr;
         }
 
@@ -101,7 +99,7 @@ void RunCommandPlugin::onProcessFinished(int exitCode, QProcess::ExitStatus exit
 
 void RunCommandPlugin::onProcessReadyReadState()
 {
-    auto *process = qobject_cast<QProcess*>(sender());
+    auto *process = qobject_cast<QProcess *>(sender());
     if (!process) {
         return;
     }
