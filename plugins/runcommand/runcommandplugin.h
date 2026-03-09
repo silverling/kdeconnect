@@ -27,7 +27,7 @@ public:
     void connected() override;
 
 private:
-    QProcess process;
+    QProcess *currentProcess = nullptr;
     void sendConfig();
     void onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus);
     void onProcessReadyReadState();
