@@ -46,6 +46,9 @@ ColumnLayout {
         implicitWidth: root.width
         padding: Kirigami.Units.gridUnit * 0.5
         wheelEnabled: true
+        background: Rectangle {
+            color: Kirigami.Theme.backgroundColor
+        }
 
         RowLayout {
             anchors.fill: parent
