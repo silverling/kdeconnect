@@ -181,7 +181,7 @@ PlasmaComponents.ItemDelegate {
             padding: 0
             leftPadding: Kirigami.Units.smallSpacing * (LayoutMirroring.enabled ? 1 : 2)
             rightPadding: Kirigami.Units.smallSpacing * (LayoutMirroring.enabled ? 2 : 1)
-            topPadding: Kirigami.Units.smallSpacing * 2
+            topPadding: Kirigami.Units.smallSpacing
             bottomPadding: topPadding
 
             Layout.fillWidth: true
@@ -407,7 +407,10 @@ PlasmaComponents.ItemDelegate {
         Item {
             id: notificationsContainer
             Layout.fillWidth: true
-            Layout.margins: 0
+            Layout.leftMargin: 0
+            Layout.rightMargin: 0
+            Layout.bottomMargin: 0
+            Layout.topMargin: Kirigami.Units.smallSpacing
             Layout.preferredHeight: root.notificationsExpanded ? notificationsColumn.implicitHeight : 0
             clip: true
             visible: notificationsModel.count > 0
@@ -449,7 +452,6 @@ PlasmaComponents.ItemDelegate {
             Column {
                 id: notificationsColumn
                 width: parent.width
-                spacing: Kirigami.Units.smallSpacing
 
                 // Animate items moving to new positions when others are removed
                 move: Transition {
@@ -495,8 +497,10 @@ PlasmaComponents.ItemDelegate {
 
                         leftPadding: deviceHeaderContainer.leftPadding
                         rightPadding: deviceHeaderContainer.rightPadding
-                        topPadding: deviceHeaderContainer.topPadding
-                        bottomPadding: deviceHeaderContainer.bottomPadding
+                        topPadding: index != 0 ? Kirigami.Units.mediumSpacing * 2 : 0
+                        bottomPadding: index != notificationsModel.count - 1 ? Kirigami.Units.mediumSpacing * 2 : 0
+
+                        Layout.margins: 0
 
                         Behavior on height {
                             NumberAnimation {
@@ -561,11 +565,9 @@ PlasmaComponents.ItemDelegate {
 
                             RowLayout {
                                 spacing: Kirigami.Units.largeSpacing
-
                                 Layout.alignment: Qt.AlignTop
 
                                 ColumnLayout {
-                                    spacing: Kirigami.Units.mediumSpacing
                                     Layout.alignment: Qt.AlignTop
 
                                     RowLayout {
@@ -573,30 +575,53 @@ PlasmaComponents.ItemDelegate {
                                         spacing: Kirigami.Units.largeSpacing
                                         Layout.alignment: Qt.AlignTop
 
-                                        Kirigami.Icon {
-                                            id: notificationIcon
-                                            source: listitem.model.appIcon
-                                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                                            Layout.alignment: Qt.AlignVCenter
+                                        ColumnLayout {
+                                            // Couple together so Dismiss and Reply have enough room
+                                            spacing: Kirigami.Units.smallSpacing
+
+                                            // Notification and icon
+                                            RowLayout {
+                                                Layout.alignment: Qt.AlignVCenter
+
+                                                Kirigami.Icon {
+                                                    id: notificationIcon
+                                                    source: listitem.model.appIcon
+                                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                }
+
+                                                Kirigami.Heading {
+                                                    id: notificationAppName
+                                                    text: listitem.model.appName
+                                                    level: 5
+                                                    elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                                    maximumLineCount: listitem.checked ? 0 : 1
+                                                    wrapMode: Text.Wrap
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    Layout.fillWidth: true
+
+                                                    color: Kirigami.ColorUtils.tintWithAlpha(
+                                                        Kirigami.Theme.backgroundColor,
+                                                        Kirigami.Theme.textColor,
+                                                        0.85
+                                                    )
+                                                }
+                                            }
+
+                                            // Notification title
+                                            Kirigami.Heading {
+                                                id: notificationTitle
+                                                text: listitem.model.title
+                                                level: 2
+                                                font.weight: Font.Medium
+                                                visible: text.length > 0
+                                                elide: listitem.checked ? Text.ElideNone : Text.ElideRight
+                                                maximumLineCount: listitem.checked ? 0 : 1
+                                                wrapMode: Text.Wrap
+                                                Layout.fillWidth: true
+                                            }
                                         }
-
-                                        Kirigami.Heading {
-                                            id: notificationAppName
-                                            text: listitem.model.appName
-                                            level: 5
-                                            elide: listitem.checked ? Text.ElideNone : Text.ElideRight
-                                            maximumLineCount: listitem.checked ? 0 : 1
-                                            wrapMode: Text.Wrap
-                                            Layout.fillWidth: true
-
-                                            color: Kirigami.ColorUtils.tintWithAlpha(
-                                                Kirigami.Theme.backgroundColor,
-                                                Kirigami.Theme.textColor,
-                                                0.85
-                                            )
-                                        }
-
 
                                         PlasmaComponents.ToolButton {
                                             id: replyButton
@@ -610,31 +635,21 @@ PlasmaComponents.ItemDelegate {
                                                 listitem.replying = true;
                                                 replyTextField.forceActiveFocus();
                                             }
+
+                                            Layout.alignment: Qt.AlignTop
                                         }
 
                                         PlasmaComponents.ToolButton {
                                             id: dismissButton
                                             visible: notificationsModel.isAnyDimissable;
                                             enabled: listitem.model.dismissable
-                                            Layout.alignment: Qt.AlignRight
+                                            Layout.alignment: Qt.AlignTop
                                             icon.name: "window-close"
                                             icon.width: Kirigami.Units.iconSizes.smallMedium
                                             icon.height: icon.width
                                             PlasmaComponents.ToolTip.text: i18n("Dismiss")
                                             onClicked: dismissAnimation.start()
                                         }
-                                    }
-
-                                    Kirigami.Heading {
-                                        id: notificationTitle
-                                        text: listitem.model.title
-                                        level: 2
-                                        font.weight: Font.Medium
-                                        visible: text.length > 0
-                                        elide: listitem.checked ? Text.ElideNone : Text.ElideRight
-                                        maximumLineCount: listitem.checked ? 0 : 1
-                                        wrapMode: Text.Wrap
-                                        Layout.fillWidth: true
                                     }
 
                                     PlasmaComponents.Label {
@@ -702,6 +717,13 @@ PlasmaComponents.ItemDelegate {
                                     }
                                 }
                             }
+                        }
+
+                        Kirigami.Separator {
+                            anchors.bottom: parent.bottom
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: parent.width - deviceHeaderContainer.leftPadding - deviceHeaderContainer.rightPadding
+                            visible: index < notificationsModel.count - 1
                         }
                     }
                 }

@@ -45,8 +45,6 @@ PlasmaExtras.Representation {
         contentItem: ListView {
             id: devicesView
 
-            spacing: Kirigami.Units.smallSpacing
-
             clip: true
 
             Layout.margins: 0
