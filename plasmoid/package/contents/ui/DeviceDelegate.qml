@@ -171,16 +171,12 @@ PlasmaComponents.ItemDelegate {
     }
 
     contentItem: ColumnLayout {
-        id: device
         spacing: Kirigami.Units.smallSpacing
-
 
         PlasmaComponents.ItemDelegate {
             id: deviceHeaderContainer
             hoverEnabled: true
             padding: 0
-            leftPadding: Kirigami.Units.smallSpacing * (LayoutMirroring.enabled ? 1 : 2)
-            rightPadding: Kirigami.Units.smallSpacing * (LayoutMirroring.enabled ? 2 : 1)
             topPadding: Kirigami.Units.smallSpacing
             bottomPadding: topPadding
 
@@ -200,9 +196,8 @@ PlasmaComponents.ItemDelegate {
                 subText: i18n("Drop a file to transfer it onto your phone.")
             }
 
+            // Real device header
             contentItem: ColumnLayout {
-                id: deviceHeader
-
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.alignment: Qt.AlignVCenter
@@ -211,13 +206,15 @@ PlasmaComponents.ItemDelegate {
                 Layout.margins: 0
 
                 RowLayout {
-
+                    // Device name
                     Kirigami.Heading {
-                        id: deviceName
                         text: root.model.name
-                        level: 2  // Matches FormHeader style
+                        level: 2
                         elide: Text.ElideRight
                         maximumLineCount: 1
+
+                        leftPadding: LayoutMirroring.enabled ? 0 : Kirigami.Units.smallSpacing
+                        rightPadding: LayoutMirroring.enabled ? Kirigami.Units.smallSpacing : 0
                     }
 
                     // Spacer - pushes indicators/buttons to the right. Explicitly non-interactive.
@@ -226,20 +223,19 @@ PlasmaComponents.ItemDelegate {
                         enabled: false  // Will not capture mouse/hover/drop events
                     }
 
+                    // Remote screen icon
                     PlasmaComponents.ToolButton {
                         id: virtualMonitorButton
                         icon.name: "krdc"
                         icon.width: Kirigami.Units.iconSizes.small
                         icon.height: icon.width
                         visible: virtualmonitor.available
-                        text: i18n("Virtual Display")
                         display: PlasmaComponents.AbstractButton.IconOnly
                         checked: visible && virtualmonitor.plugin.active
                         checkable: true
                         
                         hoverEnabled: true
-                        PlasmaComponents.ToolTip.text: text
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                        PlasmaComponents.ToolTip.text: i18n("Virtual Display")
 
                         onClicked: {
                             if (virtualmonitor.plugin.active) {
@@ -271,6 +267,7 @@ PlasmaComponents.ItemDelegate {
                             Layout.alignment: Qt.AlignCenter
                             visible: valid
                         }
+
 
                         PlasmaComponents.Label {
                             // Fallback plain-text label. Only show this if the icon doesn't work.
@@ -311,7 +308,6 @@ PlasmaComponents.ItemDelegate {
                         highlighted: hovered
 
                         PlasmaComponents.ToolTip.text: i18n("More options…")
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
 
                         onClicked: menu.openRelative()
                     }
@@ -324,6 +320,12 @@ PlasmaComponents.ItemDelegate {
                     Layout.fillWidth: true
                     Layout.margins: 0
                     spacing: Kirigami.Units.smallSpacing
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root.notificationsExpanded = !root.notificationsExpanded
+                        cursorShape: Qt.PointingHandCursor
+                    }
 
                     // Collapse/Expand indicator - clickable
                     Kirigami.Icon {
@@ -341,41 +343,23 @@ PlasmaComponents.ItemDelegate {
                                 easing.type: Easing.InOutQuad
                             }
                         }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: root.notificationsExpanded = !root.notificationsExpanded
-                            cursorShape: Qt.PointingHandCursor
-                        }
                     }
 
+                    // Collapsable list tab marker
                     PlasmaComponents.Label {
                         text: i18n("Notifications")
-
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: root.notificationsExpanded = !root.notificationsExpanded
-                            cursorShape: Qt.PointingHandCursor
-                        }
-                    }
-
-                    // Spacer - pushes button to the right. Explicitly non-interactive.
-                    Item {
                         Layout.fillWidth: true
-                        enabled: false  // Will not capture mouse/hover/drop events
                     }
 
                     PlasmaComponents.ToolButton {
                         id: dismissAllButton
                         enabled: true
                         visible: notificationsModel.isAnyDimissable;
-                        Layout.alignment: Qt.AlignRight
                         icon.name: "edit-clear-history"
                         icon.width: Kirigami.Units.iconSizes.smallMedium
                         icon.height: icon.width
 
                         PlasmaComponents.ToolTip.text: i18n("Dismiss all notifications")
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
                         onClicked: dismissAllAnimation.start();
                     }
                 }
@@ -480,6 +464,7 @@ PlasmaComponents.ItemDelegate {
                         deviceId: root.model.deviceId
                     }
 
+                    // Notification item
                     delegate: PlasmaComponents.ItemDelegate {
                         id: listitem
 
@@ -495,10 +480,10 @@ PlasmaComponents.ItemDelegate {
                         // Control animation suppression (for instant collapsing)
                         property bool _suppressAnimations: false
 
-                        leftPadding: deviceHeaderContainer.leftPadding
-                        rightPadding: deviceHeaderContainer.rightPadding
                         topPadding: index != 0 ? Kirigami.Units.mediumSpacing * 2 : 0
                         bottomPadding: index != notificationsModel.count - 1 ? Kirigami.Units.mediumSpacing * 2 : 0
+                        leftPadding: LayoutMirroring.enabled ? 0 : Kirigami.Units.smallSpacing
+                        rightPadding: LayoutMirroring.enabled ? Kirigami.Units.smallSpacing : 0
 
                         Layout.margins: 0
 
@@ -552,8 +537,6 @@ PlasmaComponents.ItemDelegate {
                                     collapseDelayTimer.start()
                                 } else {
                                     collapseDelayTimer.stop()
-                                    // Optional: reset checked state immediately when expanding
-                                    // listitem.checked = false
                                 }
                             }
                         }
@@ -614,7 +597,7 @@ PlasmaComponents.ItemDelegate {
                                                 id: notificationTitle
                                                 text: listitem.model.title
                                                 level: 2
-                                                font.weight: Font.Medium
+                                                type: Kirigami.Heading.Type.Primary
                                                 visible: text.length > 0
                                                 elide: listitem.checked ? Text.ElideNone : Text.ElideRight
                                                 maximumLineCount: listitem.checked ? 0 : 1
@@ -723,13 +706,12 @@ PlasmaComponents.ItemDelegate {
                             anchors.bottom: parent.bottom
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: parent.width - deviceHeaderContainer.leftPadding - deviceHeaderContainer.rightPadding
+                            opacity: .5
                             visible: index < notificationsModel.count - 1
                         }
                     }
                 }
-
             }
-
         }
 
         // Commands

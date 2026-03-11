@@ -24,8 +24,6 @@ PlasmaExtras.Representation {
 
     collapseMarginsHint: true
 
-    // When hovered, set its background color to hover color and border to that same color, just like a wifi network on the other applet
-
     KDEConnect.DevicesModel {
         id: allDevicesModel
     }
