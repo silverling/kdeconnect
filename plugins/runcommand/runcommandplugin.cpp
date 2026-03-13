@@ -15,6 +15,8 @@
 #include <QSettings>
 
 #include <KShell>
+#include <QEventLoop>
+#include <QTimer>
 
 #include <core/daemon.h>
 #include <core/device.h>
@@ -49,6 +51,12 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
     }
 
     if (np.has(QStringLiteral("key"))) {
+        if (currentProcess) {
+            disconnect(currentProcess, &QProcess::readyReadStandardOutput, this, &RunCommandPlugin::onProcessReadyReadState);
+            disconnect(currentProcess, &QProcess::finished, this, &RunCommandPlugin::onProcessFinished);
+            currentProcess = nullptr;
+        }
+
         QJsonDocument commandsDocument = QJsonDocument::fromJson(config()->getByteArray(QStringLiteral("commands"), "{}"));
         QJsonObject commands = commandsDocument.object();
         QString key = np.get<QString>(QStringLiteral("key"));
@@ -57,12 +65,70 @@ void RunCommandPlugin::receivePacket(const NetworkPacket &np)
             qCWarning(KDECONNECT_PLUGIN_RUNCOMMAND) << key << "is not a configured command";
         }
         const QJsonObject commandJson = value.toObject();
+
         qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Running:" << COMMAND << ARGS << commandJson[QStringLiteral("command")].toString();
-        QProcess::startDetached(QStringLiteral(COMMAND), QStringList{QStringLiteral(ARGS), commandJson[QStringLiteral("command")].toString()});
+        auto *process = new QProcess(this);
+        process->setProcessChannelMode(QProcess::MergedChannels);
+        process->setReadChannel(QProcess::StandardOutput);
+
+        connect(process, &QProcess::readyReadStandardOutput, this, &RunCommandPlugin::onProcessReadyReadState);
+        connect(process, &QProcess::finished, this, &RunCommandPlugin::onProcessFinished);
+
+        connect(process, &QProcess::finished, process, &QObject::deleteLater);
+        currentProcess = process;
+
+        process->start(QStringLiteral(COMMAND), QStringList{QStringLiteral(ARGS), commandJson[QStringLiteral("command")].toString()});
     } else if (np.has(QStringLiteral("setup"))) {
         OpenConfig oc;
         oc.openConfiguration(device()->id(), QStringLiteral("kdeconnect_runcommand"));
+    } else if (np.has(QStringLiteral("stop"))) {
+        if (currentProcess) {
+            currentProcess->terminate();
+            currentProcess = nullptr;
+        }
     }
+}
+
+void RunCommandPlugin::onProcessFinished(int exitCode, QProcess::ExitStatus exitStatus)
+{
+    qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Finished with exit code: " << exitCode << " and status " << exitStatus;
+    NetworkPacket npOutput(PACKET_TYPE_RUNCOMMAND, {{QStringLiteral("commandFinished"), exitCode != EXIT_FAILURE}});
+    sendPacket(npOutput);
+    currentProcess = nullptr;
+}
+
+void RunCommandPlugin::onProcessReadyReadState()
+{
+    auto *process = qobject_cast<QProcess *>(sender());
+    if (!process) {
+        return;
+    }
+
+    QTextStream stream(process);
+    int extractedLinesCount = 0;
+    QString buffer;
+    QTextStream extractedLines(&buffer);
+    while (!stream.atEnd()) {
+        extractedLinesCount++;
+        extractedLines << stream.readLine();
+        if (extractedLinesCount == 5) {
+            sendOutput(extractedLines.readAll());
+            extractedLines.flush();
+            extractedLinesCount = 0;
+        } else {
+            extractedLines << "\n";
+        }
+    }
+    if (!buffer.isEmpty()) {
+        sendOutput(extractedLines.readAll());
+    }
+}
+
+void RunCommandPlugin::sendOutput(const QString &output) const
+{
+    qCInfo(KDECONNECT_PLUGIN_RUNCOMMAND) << "Sending Output: " << output;
+    NetworkPacket npOutput(PACKET_TYPE_RUNCOMMAND, {{QStringLiteral("commandOutput"), output}});
+    sendPacket(npOutput);
 }
 
 void RunCommandPlugin::connected()
