@@ -18,6 +18,37 @@ ColumnLayout {
     property var selectedFileUrls: []
     readonly property int maxMessageSize: 600000
     property alias text: messageField.text
+    // WORKAROUND: no reliable connection health check - defers clearing input
+    // until the daemon echoes the message back (gotNewMessage), preventing text
+    // loss when the phone is unreachable but isReachable is stale due to TCP
+    // keepalive lag. Remove when connection management provides a round-trip
+    // reachability signal. (see BUG 476747)
+    property bool awaitingSendConfirmation: false
+
+    // WORKAROUND: fallback for the above - if no echo arrives within 5s (e.g.
+    // device truly disconnected), re-enable the send button but keep the text
+    // so the user can retry. (see BUG 476747)
+    Timer {
+        id: sendConfirmationTimeout
+        interval: 5000
+        onTriggered: {
+            if (root.awaitingSendConfirmation) {
+                root.awaitingSendConfirmation = false
+            }
+        }
+    }
+
+    Connections {
+        target: conversationModel
+        function onGotNewMessage() {
+            if (root.awaitingSendConfirmation) {
+                sendConfirmationTimeout.stop()
+                messageField.text = ""
+                root.selectedFileUrls = []
+                root.awaitingSendConfirmation = false
+            }
+        }
+    }
 
     MessageDialog {
         id: messageDialog
@@ -158,15 +189,23 @@ ColumnLayout {
                         property bool isSendingInProcess: false
 
                         id: sendButton
-                        enabled: (messageField.text.length || selectedFileUrls.length) && !isSendingInProcess
+                        enabled: (messageField.text.length || selectedFileUrls.length) && !isSendingInProcess && !root.awaitingSendConfirmation
                         Layout.preferredWidth: Kirigami.Units.gridUnit * 2
                         Layout.preferredHeight: Kirigami.Units.gridUnit * 2
                         padding: 0
                         Kirigami.Icon {
                             source: "document-send"
+                            visible: !root.awaitingSendConfirmation
                             enabled: sendButton.enabled
                             isMask: true
                             smooth: true
+                            anchors.centerIn: parent
+                            width: Kirigami.Units.gridUnit * 1.5
+                            height: width
+                        }
+                        Controls.BusyIndicator {
+                            visible: root.awaitingSendConfirmation
+                            running: visible
                             anchors.centerIn: parent
                             width: Kirigami.Units.gridUnit * 1.5
                             height: width
@@ -182,7 +221,7 @@ ColumnLayout {
 
                             // prevent sending the same message several times
                             // and don't touch enabled property
-                            if (isSendingInProcess){
+                            if (isSendingInProcess || root.awaitingSendConfirmation){
                                 return;
                             }
                             isSendingInProcess = true
@@ -196,8 +235,8 @@ ColumnLayout {
                             }
 
                             if (messageSent) {
-                                messageField.text = ""
-                                selectedFileUrls = []
+                                root.awaitingSendConfirmation = true
+                                sendConfirmationTimeout.start()
                             }
                             isSendingInProcess = false
                         }
