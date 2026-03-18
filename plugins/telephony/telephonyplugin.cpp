@@ -64,6 +64,7 @@ void TelephonyPlugin::createNotification(const NetworkPacket &np)
         m_currentCallNotification->clearActions();
         KNotificationAction *muteAction = m_currentCallNotification->addAction(i18n("Mute Call"));
         connect(muteAction, &KNotificationAction::activated, this, &TelephonyPlugin::sendMutePacket);
+        m_currentCallNotification->setUrgency(KNotification::CriticalUrgency);
     }
 
     m_currentCallNotification->sendEvent();
