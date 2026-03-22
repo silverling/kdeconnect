@@ -1,9 +1,11 @@
 /**
  * SPDX-FileCopyrightText: 2024 David Redondo <kde@david-redondo.de>
+ * SPDX-FileCopyrightText: 2026 Youssef Al-Bor3y <youssefelbor3y@protonmail.com>
  *
  * SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
  */
 #include "shareinputdevicesremoteplugin.h"
+#include "networkpacket.h"
 
 #include <core/daemon.h>
 #include <core/device.h>
@@ -25,79 +27,108 @@ K_PLUGIN_CLASS_WITH_JSON(ShareInputDevicesRemotePlugin, "kdeconnect_shareinputde
 
 ShareInputDevicesRemotePlugin::ShareInputDevicesRemotePlugin(QObject *parent, const QVariantList &args)
     : KdeConnectPlugin(parent, args)
+    , m_cursor()
 {
+}
+
+void ShareInputDevicesRemotePlugin::connected()
+{
+    resolveExitScreens(QGuiApplication::screens());
+    connect(qGuiApp, &QGuiApplication::screenAdded, this, [this](QScreen *screen) {
+        resolveExitScreens({screen});
+    });
+    connect(qGuiApp, &QGuiApplication::screenRemoved, this, [this]() {
+        resolveExitScreens(QGuiApplication::screens());
+    });
 }
 
 void ShareInputDevicesRemotePlugin::receivePacket(const NetworkPacket &np)
 {
     if (np.type() == PACKET_TYPE_SHAREINPUTDEVICES_REQUEST) {
-        if (np.has(u"exitEdge"_s)) {
-            const Qt::Edge exitEdge = np.get<Qt::Edge>(u"exitEdge"_s);
-            const QPointF delta = {np.get<double>(u"deltax"_s), np.get<double>(u"deltay"_s)};
-            auto screens = QGuiApplication::screens();
-            auto mousePadPlugin = device()->plugin(u"kdeconnect_mousepad"_s);
-            if (screens.empty() || !mousePadPlugin) {
-                NetworkPacket packet(PACKET_TYPE_SHAREINPUTDEVICES, {{u"releaseDelta"_s, QPointF(0, 0)}});
-                sendPacket(packet);
-                return;
-            }
-            // This is opposite to the sorting in inputcaptureession because here the opposite edge is wanted.
-            // For example if on the source side a left barrier was crossed, this is one is entered from the right.
-            if (exitEdge == Qt::LeftEdge) {
-                std::stable_sort(screens.begin(), screens.end(), [](QScreen *lhs, QScreen *rhs) {
-                    return lhs->geometry().x() + lhs->geometry().width() > rhs->geometry().x() + rhs->geometry().width();
-                });
-                m_enterEdge = Qt::RightEdge;
-                m_currentPosition = screens.front()->geometry().topRight() + delta;
-            } else if (exitEdge == Qt::RightEdge) {
-                std::stable_sort(screens.begin(), screens.end(), [](QScreen *lhs, QScreen *rhs) {
-                    return lhs->geometry().x() < rhs->geometry().x();
-                });
-                m_enterEdge = Qt::LeftEdge;
-                m_currentPosition = screens.front()->geometry().topLeft() + delta;
-            } else if (exitEdge == Qt::TopEdge) {
-                std::stable_sort(screens.begin(), screens.end(), [](QScreen *lhs, QScreen *rhs) {
-                    return lhs->geometry().y() + lhs->geometry().height() > rhs->geometry().y() + rhs->geometry().height();
-                });
-                m_enterEdge = Qt::BottomEdge;
-                m_currentPosition = screens.front()->geometry().bottomLeft() + delta;
-            } else {
-                std::stable_sort(screens.begin(), screens.end(), [](QScreen *lhs, QScreen *rhs) {
-                    return lhs->geometry().y() < rhs->geometry().y();
-                });
-                m_enterEdge = Qt::TopEdge;
-                m_currentPosition = screens.front()->geometry().topLeft() + delta;
-            }
-            m_enterScreen = screens.front();
-            // Send a packet from this local device to the mousepad plugin because the position could only
-            // be calculated here
-            NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST, {{u"x"_s, m_currentPosition.x()}, {u"y"_s, m_currentPosition.y()}});
-            mousePadPlugin->receivePacket(packet);
+        KdeConnectPlugin *mousePadPlugin = device()->plugin(u"kdeconnect_mousepad"_s);
+
+        if (m_exitScreens.empty() || !mousePadPlugin) {
+            release({np.get<double>(u"deltax"_s, m_cursor.enterPosition.x()), np.get<double>(u"deltay"_s, m_cursor.enterPosition.y())});
+            return;
         }
+
+        m_cursor.enterEdge = np.get<Edge>(u"exitEdge"_s);
+        const QPointF delta = {np.get<double>(u"deltax"_s), np.get<double>(u"deltay"_s)};
+
+        switch (m_cursor.enterEdge) {
+        case TOP_EDGE:
+            m_cursor.enterScreen = m_exitScreens.value(u"top"_s);
+            m_cursor.enterPosition = m_cursor.enterScreen.topLeft() + delta;
+            break;
+        case LEFT_EDGE:
+            m_cursor.enterScreen = m_exitScreens.value(u"left"_s);
+            m_cursor.enterPosition = m_cursor.enterScreen.topLeft() + delta;
+            break;
+        case RIGHT_EDGE:
+            m_cursor.enterScreen = m_exitScreens.value(u"right"_s);
+            m_cursor.enterPosition = m_cursor.enterScreen.topRight() + delta;
+            break;
+        case BOTTOM_EDGE:
+            m_cursor.enterScreen = m_exitScreens.value(u"bottom"_s);
+            m_cursor.enterPosition = m_cursor.enterScreen.bottomLeft() + delta;
+            break;
+        }
+        m_cursor.currentPosition = m_cursor.enterPosition;
+        m_cursor.doWeHaveIt = true;
+
+        NetworkPacket packet(PACKET_TYPE_MOUSEPAD_REQUEST, {{u"x"_s, m_cursor.enterPosition.x()}, {u"y"_s, m_cursor.enterPosition.y()}});
+        mousePadPlugin->receivePacket(packet);
     }
 
-    if (np.type() == PACKET_TYPE_MOUSEPAD_REQUEST) {
-        if (np.has(u"dx"_s) && m_enterScreen) {
-            m_currentPosition += QPointF(np.get<double>(u"dx"_s), np.get<double>(u"dy"_s));
-            auto sendRelease = [this](const QPointF &delta) {
-                NetworkPacket packet(PACKET_TYPE_SHAREINPUTDEVICES, {{u"releaseDeltax"_s, delta.x()}, {u"releaseDeltay"_s, delta.y()}});
-                sendPacket(packet);
-            };
-            if (m_enterEdge == Qt::LeftEdge && m_currentPosition.x() < m_enterScreen->geometry().x()) {
-                const QPointF delta = m_currentPosition - m_enterScreen->geometry().topLeft();
-                sendRelease(delta);
-            } else if (m_enterEdge == Qt::RightEdge && m_currentPosition.x() > m_enterScreen->geometry().x() + m_enterScreen->geometry().width()) {
-                const QPointF delta = m_currentPosition - m_enterScreen->geometry().topRight();
-                sendRelease(delta);
-            } else if (m_enterEdge == Qt::TopEdge && m_currentPosition.y() < m_enterScreen->geometry().y()) {
-                const QPointF delta = m_currentPosition - m_enterScreen->geometry().topLeft();
-                sendRelease(delta);
-            } else if (m_enterEdge == Qt::BottomEdge && m_currentPosition.y() > m_enterScreen->geometry().y() + m_enterScreen->geometry().height()) {
-                const QPointF delta = m_currentPosition - m_enterScreen->geometry().bottomLeft();
-                sendRelease(delta);
+    if (np.type() == PACKET_TYPE_MOUSEPAD_REQUEST && np.has(u"dx"_s) && m_cursor.doWeHaveIt) {
+        m_cursor.currentPosition += {np.get<double>(u"dx"_s), np.get<double>(u"dy"_s)};
+
+        switch (m_cursor.enterEdge) {
+        case TOP_EDGE:
+            if (m_cursor.currentPosition.y() < m_cursor.enterScreen.topBarrier) {
+                release(m_cursor.currentPosition - m_cursor.enterScreen.topLeft());
             }
+            break;
+        case LEFT_EDGE:
+            if (m_cursor.currentPosition.x() < m_cursor.enterScreen.leftBarrier) {
+                release(m_cursor.currentPosition - m_cursor.enterScreen.topLeft());
+            }
+            break;
+        case RIGHT_EDGE:
+            if (m_cursor.currentPosition.x() > m_cursor.enterScreen.rightBarrier) {
+                release(m_cursor.currentPosition - m_cursor.enterScreen.topRight());
+            }
+            break;
+        case BOTTOM_EDGE:
+            if (m_cursor.currentPosition.y() > m_cursor.enterScreen.bottomBarrier) {
+                release(m_cursor.currentPosition - m_cursor.enterScreen.bottomLeft());
+            }
+            break;
         }
     }
+}
+
+void ShareInputDevicesRemotePlugin::resolveExitScreens(const QList<QScreen *> &screens)
+{
+    for (const QScreen *QScreenObj : screens) {
+        const Screen screen = Screen::fromQScreen(QScreenObj);
+
+        if (!m_exitScreens.contains(u"top"_s) || screen.topBarrier < m_exitScreens[u"top"_s].topBarrier)
+            m_exitScreens[u"top"_s] = screen;
+        if (!m_exitScreens.contains(u"left"_s) || screen.leftBarrier < m_exitScreens[u"left"_s].leftBarrier)
+            m_exitScreens[u"left"_s] = screen;
+        if (!m_exitScreens.contains(u"right"_s) || screen.rightBarrier > m_exitScreens[u"right"_s].rightBarrier)
+            m_exitScreens[u"right"_s] = screen;
+        if (!m_exitScreens.contains(u"bottom"_s) || screen.bottomBarrier > m_exitScreens[u"bottom"_s].bottomBarrier)
+            m_exitScreens[u"bottom"_s] = screen;
+    }
+}
+
+void ShareInputDevicesRemotePlugin::release(const QPointF &coords)
+{
+    NetworkPacket packet(PACKET_TYPE_SHAREINPUTDEVICES, {{u"releaseDeltax"_s, coords.x()}, {u"releaseDeltay"_s, coords.y()}});
+    sendPacket(packet);
+    m_cursor.doWeHaveIt = false;
 }
 
 QString ShareInputDevicesRemotePlugin::dbusPath() const
