@@ -177,7 +177,10 @@ void ConversationsDbusInterface::replyToConversation(const qint64 &conversationI
 {
     const auto messagesList = m_conversations[conversationID];
     if (messagesList.isEmpty()) {
-        qCWarning(KDECONNECT_CONVERSATIONS) << "Got a conversationID for a conversation with no messages!";
+        // Cache miss — request this conversation from the phone so the next
+        // send attempt will have the addresses available (BUG 517659).
+        qCWarning(KDECONNECT_CONVERSATIONS) << "Conversation" << conversationID << "not in cache, requesting from phone";
+        m_smsInterface.requestConversation(conversationID);
         return;
     }
 
